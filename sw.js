@@ -1,5 +1,5 @@
 
-const CACHE_NAME = 'geosurvey-v1.0.1';
+const CACHE_NAME = 'geosurvey-v1.0.2';
 const CACHE_PREFIX = 'geosurvey-';
 
 const STATIC_ASSETS = [
