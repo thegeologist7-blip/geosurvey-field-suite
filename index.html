@@ -20,6 +20,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 
     <style>
+
         * { box-sizing: border-box; font-family: 'Segoe UI', Arial, sans-serif; }
         body { background: #f4f7f9; margin: 0; padding: 10px; }
         
@@ -437,7 +438,7 @@
             </p>
         </div>
 
-        <div class="v-box">v1.6.1</div>
+        <div class="v-box">v1.6.2</div>
     </div>
 
     <div class="grid-main">
@@ -1511,38 +1512,162 @@ function finalizarCapturaGPS(pos, watchID) {
     txt.style.color = "#27ae60";
 }
 
-function procesarFoto(input) {
-    if (input.files && input.files[0]) {
-        const reader = new FileReader();
-        const ptID = document.getElementById('pt_id').value || "PUNTO_SIN_ID";
-        reader.onload = function(e) {
-            const img = new Image();
-            img.onload = function() {
+
+async function procesarFoto(input) {
+    if (!input.files || !input.files[0]) return;
+
+    const archivo = input.files[0];
+    const ptID = document.getElementById('pt_id').value.trim();
+
+    if (!ptID) {
+        alert("Primero ingresa el código del punto de control.");
+        input.value = "";
+        return;
+    }
+
+    try {
+        const imagen = new Image();
+        const urlTemporal = URL.createObjectURL(archivo);
+
+        imagen.onload = async function() {
+            try {
                 const canvas = document.getElementById('canvas_foto');
                 const ctx = canvas.getContext('2d');
-                canvas.width = img.width; canvas.height = img.height;
-                ctx.drawImage(img, 0, 0);
+
+                canvas.width = imagen.width;
+                canvas.height = imagen.height;
+
+                ctx.drawImage(imagen, 0, 0);
+
                 ctx.fillStyle = "rgba(0,0,0,0.65)";
                 ctx.fillRect(0, canvas.height - 100, canvas.width, 100);
+
                 ctx.font = "bold 44px Arial";
                 ctx.fillStyle = "white";
-                ctx.fillText(`ID: ${ptID} | ${new Date().toLocaleDateString()}`, 40, canvas.height - 32);
-                const link = document.createElement('a');
-                link.download = `GEOSURVEY_${ptID}_${new Date().getTime()}.jpg`;
-                link.href = canvas.toDataURL('image/jpeg', 0.85);
-                link.click();
-            };
-            img.src = e.target.result;
+
+                ctx.fillText(
+                    `ID: ${ptID} | ${new Date().toLocaleDateString()}`,
+                    40,
+                    canvas.height - 32
+                );
+
+                const blob = await new Promise(resolve => {
+                    canvas.toBlob(resolve, "image/jpeg", 0.85);
+                });
+
+                if (!blob) {
+                    throw new Error("No se pudo procesar la fotografía.");
+                }
+
+                await guardarFotoDB(ptID, blob);
+
+                alert("Fotografía guardada en GEOSURVEY: " + ptID);
+
+                URL.revokeObjectURL(urlTemporal);
+                input.value = "";
+
+            } catch (error) {
+                console.error("Error guardando fotografía:", error);
+                alert("No se pudo guardar la fotografía: " + error.message);
+                URL.revokeObjectURL(urlTemporal);
+            }
         };
-        reader.readAsDataURL(input.files[0]);
+
+        imagen.onerror = function() {
+            URL.revokeObjectURL(urlTemporal);
+            alert("No se pudo abrir la fotografía.");
+        };
+
+        imagen.src = urlTemporal;
+
+    } catch (error) {
+        console.error(error);
+        alert("Error al procesar la fotografía.");
     }
 }
+
       
       
       // ========================================================
 // PERSISTENCIA OFFLINE (localStorage) Y EXPORTACIÓN IIGE
 // ========================================================
 const STORAGE_KEY_ESTACIONES = "geosociety_estaciones_iige_2026";
+      
+      
+      
+// ==========================================
+// BASE DE DATOS DE FOTOGRAFIAS (IndexedDB)
+// ==========================================
+const DB_FOTOS = "geosurvey_fotos_db";
+const STORE_FOTOS = "fotografias";
+
+function abrirDBFotos() {
+    return new Promise((resolve, reject) => {
+        const request = indexedDB.open(DB_FOTOS, 1);
+
+        request.onupgradeneeded = function(e) {
+            const db = e.target.result;
+
+            if (!db.objectStoreNames.contains(STORE_FOTOS)) {
+                const store = db.createObjectStore(STORE_FOTOS, {
+                    keyPath: "id",
+                    autoIncrement: true
+                });
+
+                store.createIndex("pt_id", "pt_id", { unique: false });
+            }
+        };
+
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+    });
+}
+
+async function guardarFotoDB(ptId, blob) {
+    const db = await abrirDBFotos();
+
+    return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_FOTOS, "readwrite");
+
+        tx.objectStore(STORE_FOTOS).add({
+            pt_id: ptId,
+            fecha: new Date().toISOString(),
+            imagen: blob
+        });
+
+        tx.oncomplete = () => {
+            db.close();
+            resolve(true);
+        };
+
+        tx.onerror = () => {
+            db.close();
+            reject(tx.error);
+        };
+    });
+}
+
+async function obtenerFotosDB(ptId) {
+    const db = await abrirDBFotos();
+
+    return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_FOTOS, "readonly");
+        const index = tx.objectStore(STORE_FOTOS).index("pt_id");
+        const request = index.getAll(ptId);
+
+        request.onsuccess = () => {
+            const fotos = request.result;
+            db.close();
+            resolve(fotos);
+        };
+
+        request.onerror = () => {
+            db.close();
+            reject(request.error);
+        };
+    });
+}
+
 
 function gestionarGeodinamica() {
     const mm = document.getElementById('mm_tipo');
