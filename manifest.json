@@ -1,0 +1,20 @@
+{
+  "id": "./",
+  "name": "GEOSURVEY FIELD SUITE",
+  "short_name": "GEOSURVEY",
+  "description": "Libreta digital para levantamiento geológico de campo.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#F7F9FC",
+  "theme_color": "#092C50",
+  "icons": [
+    {
+      "src": "./assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
