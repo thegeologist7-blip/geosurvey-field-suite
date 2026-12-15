@@ -438,7 +438,7 @@
             </p>
         </div>
 
-        <div class="v-box">v1.6.2</div>
+        <div class="v-box">v1.6.3</div>
     </div>
 
     <div class="grid-main">
@@ -1513,6 +1513,7 @@ function finalizarCapturaGPS(pos, watchID) {
 }
 
 
+
 async function procesarFoto(input) {
     if (!input.files || !input.files[0]) return;
 
@@ -1525,68 +1526,173 @@ async function procesarFoto(input) {
         return;
     }
 
+    const urlTemporal = URL.createObjectURL(archivo);
+
     try {
         const imagen = new Image();
-        const urlTemporal = URL.createObjectURL(archivo);
 
         imagen.onload = async function() {
             try {
                 const canvas = document.getElementById('canvas_foto');
                 const ctx = canvas.getContext('2d');
+                const ahora = new Date();
 
-                canvas.width = imagen.width;
-                canvas.height = imagen.height;
-
-                ctx.drawImage(imagen, 0, 0);
-
-                ctx.fillStyle = "rgba(0,0,0,0.65)";
-                ctx.fillRect(0, canvas.height - 100, canvas.width, 100);
-
-                ctx.font = "bold 44px Arial";
-                ctx.fillStyle = "white";
-
-                ctx.fillText(
-                    `ID: ${ptID} | ${new Date().toLocaleDateString()}`,
-                    40,
-                    canvas.height - 32
-                );
-
-                const blob = await new Promise(resolve => {
-                    canvas.toBlob(resolve, "image/jpeg", 0.85);
+                const fechaHora = ahora.toLocaleString('es-EC', {
+                    year: 'numeric',
+                    month: '2-digit',
+                    day: '2-digit',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    hour12: false
                 });
 
-                if (!blob) {
-                    throw new Error("No se pudo procesar la fotografía.");
+                canvas.width = imagen.naturalWidth || imagen.width;
+                canvas.height = imagen.naturalHeight || imagen.height;
+
+                ctx.drawImage(imagen, 0, 0, canvas.width, canvas.height);
+
+                // Asignar número consecutivo y guardar el original.
+                const resultado = await guardarFotoDB(ptID, archivo, null);
+                const numero = resultado.numero;
+                const nombreFoto = resultado.nombre;
+
+                // Crear identificación sobre una copia de la fotografía.
+                const altoFranja = Math.max(90, Math.round(canvas.height * 0.085));
+                const margen = Math.max(24, Math.round(canvas.width * 0.025));
+
+                ctx.fillStyle = "rgba(0,0,0,0.72)";
+                ctx.fillRect(
+                    0,
+                    canvas.height - altoFranja,
+                    canvas.width,
+                    altoFranja
+                );
+
+                ctx.fillStyle = "#ffffff";
+                ctx.textBaseline = "middle";
+
+                ctx.font = `bold ${Math.max(22, Math.round(canvas.width * 0.027))}px Arial`;
+
+                ctx.fillText(
+                    `ID: ${ptID} | FOTO-${String(numero).padStart(3, '0')}`,
+                    margen,
+                    canvas.height - altoFranja * 0.63
+                );
+
+                ctx.font = `${Math.max(18, Math.round(canvas.width * 0.019))}px Arial`;
+
+                ctx.fillText(
+                    fechaHora,
+                    margen,
+                    canvas.height - altoFranja * 0.25
+                );
+
+                const blobMarcado = await new Promise((resolve, reject) => {
+                    canvas.toBlob(
+                        blob => blob
+                            ? resolve(blob)
+                            : reject(new Error("No se pudo generar la fotografía identificada.")),
+                        "image/jpeg",
+                        0.92
+                    );
+                });
+
+                // Actualizar el registro conservando la fotografía original.
+                await actualizarFotoDB(
+                    resultado.id,
+                    blobMarcado,
+                    archivo
+                );
+
+                const archivoCompartir = new File(
+                    [blobMarcado],
+                    nombreFoto,
+                    { type: "image/jpeg" }
+                );
+
+                let compartido = false;
+                let canceladoPorUsuario = false;
+
+                const admiteCompartirArchivo = navigator.share &&
+                    (!navigator.canShare ||
+                    navigator.canShare({ files: [archivoCompartir] }));
+
+                // Intentar abrir el menú nativo de iOS o Android.
+                if (admiteCompartirArchivo) {
+                    try {
+                        await navigator.share({
+                            files: [archivoCompartir],
+                            title: `Fotografía ${ptID} - ${numero}`,
+                            text: `GEOSURVEY FIELD SUITE | ${ptID} | ${fechaHora}`
+                        });
+
+                        compartido = true;
+
+                    } catch (errorCompartir) {
+                        if (errorCompartir.name === 'AbortError') {
+                            canceladoPorUsuario = true;
+                        } else {
+                            console.warn(
+                                "No se pudo abrir el menú nativo para compartir:",
+                                errorCompartir
+                            );
+                        }
+                    }
                 }
 
-                await guardarFotoDB(ptID, blob);
+                // Alternativa: descargar la copia identificada.
+                if (!compartido && !canceladoPorUsuario) {
+                    const enlace = document.createElement('a');
+                    const urlDescarga = URL.createObjectURL(blobMarcado);
 
-                alert("Fotografía guardada en GEOSURVEY: " + ptID);
+                    enlace.href = urlDescarga;
+                    enlace.download = nombreFoto;
 
-                URL.revokeObjectURL(urlTemporal);
+                    document.body.appendChild(enlace);
+                    enlace.click();
+                    enlace.remove();
+
+                    setTimeout(() => {
+                        URL.revokeObjectURL(urlDescarga);
+                    }, 1500);
+                }
+
+                alert(
+                    `Fotografía ${numero} guardada en GEOSURVEY para el punto ${ptID}.`
+                );
+
                 input.value = "";
 
             } catch (error) {
                 console.error("Error guardando fotografía:", error);
-                alert("No se pudo guardar la fotografía: " + error.message);
+
+                alert(
+                    "No se pudo guardar la fotografía: " + error.message
+                );
+
+            } finally {
                 URL.revokeObjectURL(urlTemporal);
             }
         };
 
         imagen.onerror = function() {
             URL.revokeObjectURL(urlTemporal);
+            input.value = "";
+
             alert("No se pudo abrir la fotografía.");
         };
 
         imagen.src = urlTemporal;
 
     } catch (error) {
+        URL.revokeObjectURL(urlTemporal);
+
         console.error(error);
-        alert("Error al procesar la fotografía.");
+
+        alert("Error al procesar la fotografía: " + error.message);
     }
 }
 
-      
       
       // ========================================================
 // PERSISTENCIA OFFLINE (localStorage) Y EXPORTACIÓN IIGE
@@ -1598,23 +1704,40 @@ const STORAGE_KEY_ESTACIONES = "geosociety_estaciones_iige_2026";
 // ==========================================
 // BASE DE DATOS DE FOTOGRAFIAS (IndexedDB)
 // ==========================================
+
 const DB_FOTOS = "geosurvey_fotos_db";
 const STORE_FOTOS = "fotografias";
+const STORE_CONTADORES_FOTOS = "contadores_fotos";
 
 function abrirDBFotos() {
     return new Promise((resolve, reject) => {
-        const request = indexedDB.open(DB_FOTOS, 1);
+
+        // Versión 2: incorpora contadores sin borrar fotografías anteriores.
+        const request = indexedDB.open(DB_FOTOS, 2);
 
         request.onupgradeneeded = function(e) {
             const db = e.target.result;
+            let storeFotos;
 
             if (!db.objectStoreNames.contains(STORE_FOTOS)) {
-                const store = db.createObjectStore(STORE_FOTOS, {
+                storeFotos = db.createObjectStore(STORE_FOTOS, {
                     keyPath: "id",
                     autoIncrement: true
                 });
+            } else {
+                storeFotos = e.target.transaction.objectStore(STORE_FOTOS);
+            }
 
-                store.createIndex("pt_id", "pt_id", { unique: false });
+            if (!storeFotos.indexNames.contains("pt_id")) {
+                storeFotos.createIndex("pt_id", "pt_id", {
+                    unique: false
+                });
+            }
+
+            if (!db.objectStoreNames.contains(STORE_CONTADORES_FOTOS)) {
+                db.createObjectStore(STORE_CONTADORES_FOTOS, {
+                    keyPath: "pt_id"
+                });
             }
         };
 
@@ -1623,17 +1746,167 @@ function abrirDBFotos() {
     });
 }
 
-async function guardarFotoDB(ptId, blob) {
+
+async function guardarFotoDB(ptId, originalBlob, imagenMarcada) {
     const db = await abrirDBFotos();
 
     return new Promise((resolve, reject) => {
-        const tx = db.transaction(STORE_FOTOS, "readwrite");
 
-        tx.objectStore(STORE_FOTOS).add({
-            pt_id: ptId,
-            fecha: new Date().toISOString(),
-            imagen: blob
-        });
+        const tx = db.transaction(
+            [STORE_FOTOS, STORE_CONTADORES_FOTOS],
+            "readwrite"
+        );
+
+        const storeFotos = tx.objectStore(STORE_FOTOS);
+        const storeContadores = tx.objectStore(STORE_CONTADORES_FOTOS);
+
+        const reqContador = storeContadores.get(ptId);
+        const reqFotos = storeFotos.index("pt_id").getAll(ptId);
+
+        let contadorListo = false;
+        let fotosListas = false;
+        let registroCreado = null;
+        let errorOperacion = null;
+
+        function asignarNumeroSiListo() {
+
+            if (
+                !contadorListo ||
+                !fotosListas ||
+                registroCreado !== null ||
+                errorOperacion
+            ) {
+                return;
+            }
+
+            // Recuperar el mayor número ya utilizado.
+            const maxExistente = reqFotos.result.reduce(
+                (max, foto) => Math.max(max, Number(foto.numero) || 0),
+                0
+            );
+
+            const ultimoGuardado = Number(reqContador.result?.ultimo) || 0;
+
+            const numero = Math.max(
+                ultimoGuardado,
+                maxExistente,
+                reqFotos.result.length
+            ) + 1;
+
+            const nombreSeguro = String(ptId).replace(
+                /[^a-zA-Z0-9_-]/g,
+                "_"
+            );
+
+            const nombre = `${nombreSeguro}_FOTO-${String(numero).padStart(3, "0")}.jpg`;
+
+            const fecha = new Date().toISOString();
+
+            // Actualizar contador del punto.
+            storeContadores.put({
+                pt_id: ptId,
+                ultimo: numero
+            });
+
+            // Guardar fotografía original y datos de identificación.
+            const reqAdd = storeFotos.add({
+                pt_id: ptId,
+                numero: numero,
+                nombre: nombre,
+                fecha: fecha,
+                imagen: imagenMarcada || originalBlob,
+                original: originalBlob
+            });
+
+            reqAdd.onsuccess = () => {
+                registroCreado = {
+                    id: reqAdd.result,
+                    numero: numero,
+                    nombre: nombre
+                };
+            };
+
+            reqAdd.onerror = () => {
+                errorOperacion = reqAdd.error;
+            };
+        }
+
+        reqContador.onsuccess = () => {
+            contadorListo = true;
+            asignarNumeroSiListo();
+        };
+
+        reqFotos.onsuccess = () => {
+            fotosListas = true;
+            asignarNumeroSiListo();
+        };
+
+        reqContador.onerror = () => {
+            errorOperacion = reqContador.error;
+        };
+
+        reqFotos.onerror = () => {
+            errorOperacion = reqFotos.error;
+        };
+
+        tx.oncomplete = () => {
+            db.close();
+
+            if (errorOperacion || !registroCreado) {
+                reject(
+                    errorOperacion ||
+                    new Error("No se pudo registrar la fotografía.")
+                );
+            } else {
+                resolve(registroCreado);
+            }
+        };
+
+        tx.onerror = () => {
+            db.close();
+
+            reject(
+                tx.error ||
+                errorOperacion ||
+                new Error("Error en IndexedDB.")
+            );
+        };
+
+        tx.onabort = () => {
+            db.close();
+
+            reject(
+                tx.error ||
+                errorOperacion ||
+                new Error("La transacción de fotografías fue cancelada.")
+            );
+        };
+    });
+}
+
+
+async function actualizarFotoDB(id, imagenMarcada, originalBlob) {
+    const db = await abrirDBFotos();
+
+    return new Promise((resolve, reject) => {
+
+        const tx = db.transaction(STORE_FOTOS, "readwrite");
+        const store = tx.objectStore(STORE_FOTOS);
+        const request = store.get(id);
+
+        request.onsuccess = () => {
+            const foto = request.result;
+
+            if (!foto) {
+                tx.abort();
+                return;
+            }
+
+            foto.imagen = imagenMarcada;
+            foto.original = originalBlob || foto.original;
+
+            store.put(foto);
+        };
 
         tx.oncomplete = () => {
             db.close();
@@ -1644,19 +1917,34 @@ async function guardarFotoDB(ptId, blob) {
             db.close();
             reject(tx.error);
         };
+
+        tx.onabort = () => {
+            db.close();
+
+            reject(
+                tx.error ||
+                new Error("No se pudo actualizar la fotografía.")
+            );
+        };
     });
 }
+
 
 async function obtenerFotosDB(ptId) {
     const db = await abrirDBFotos();
 
     return new Promise((resolve, reject) => {
+
         const tx = db.transaction(STORE_FOTOS, "readonly");
+
         const index = tx.objectStore(STORE_FOTOS).index("pt_id");
         const request = index.getAll(ptId);
 
         request.onsuccess = () => {
-            const fotos = request.result;
+            const fotos = request.result.sort(
+                (a, b) => (a.numero || 0) - (b.numero || 0)
+            );
+
             db.close();
             resolve(fotos);
         };
