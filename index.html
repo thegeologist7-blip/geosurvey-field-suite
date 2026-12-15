@@ -1,8 +1,5 @@
 <!DOCTYPE html>
 <html lang="es">
-
-<!DOCTYPE html>
-<html lang="es">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -263,7 +260,55 @@
         .v-box { background: #e67e22; color: white; font-size: 9px; font-weight: 800; padding: 5px 8px; border-radius: 3px; white-space: nowrap; line-height: 1; }
         
         /* BOTONES */
-        .btn-add { background: #052c52; color: white; border: none; padding: 10px; border-radius: 6px; font-weight: 800; font-size: 11px; cursor: pointer; text-transform: uppercase; width: 100%; margin-top: auto; }
+        /* BOTONES SECUNDARIOS: LITOLOGÍAS Y ESTRUCTURAS */
+      
+      .btn-add {
+    background: #052c52;
+    color: white;
+    border: none;
+    padding: 10px;
+    border-radius: 6px;
+    font-weight: 800;
+    font-size: 11px;
+    cursor: pointer;
+    text-transform: uppercase;
+    width: 100%;
+    margin-top: auto;
+}
+      
+.add-item-actions {
+    display: flex;
+    justify-content: flex-start;
+    width: 100%;
+    margin-top: 6px;
+}
+
+.btn-add-item {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: auto;
+    padding: 5px 10px;
+    border: 1px solid #d5e0ea;
+    border-radius: 4px;
+    background: #f1f5f9;
+    color: #34536f;
+    font-size: 10px;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: none;
+    text-transform: uppercase;
+    transition: background 0.2s, border-color 0.2s;
+}
+
+.btn-add-item:hover {
+    background: #e2eaf2;
+    border-color: #b8c9d8;
+}
+
+.btn-add-item:active {
+    background: #dbe5ef;
+}
         
         /* EFECTO GPS */
         .gps-calculando { animation: pulse 1.5s infinite; border-color: #e67e22 !important; }
@@ -382,7 +427,7 @@
             </h1>
 
             <p style="margin: 4px 0 0; font-size: 11px; opacity: 0.9; text-transform: uppercase; font-weight: 600;">
-                LIBRETA DIGITAL DE MAPEO GEOLÓGICO • ESTÁNDAR IIGE v3.0 / ACT. 2026
+                LIBRETA DIGITAL DE MAPEO GEOLÓGICO • ESTÁNDAR IIGE v3.0 (ACT. 2026)
             </p>
 
             <div class="copy-txt" style="font-size: 8px; opacity: 0.8; margin-top: 2px;">
@@ -394,7 +439,7 @@
             </p>
         </div>
 
-        <div class="v-box">v1.4</div>
+        <div class="v-box">v1.5</div>
     </div>
 
     <div class="grid-main">
@@ -410,7 +455,7 @@
                 <div style="flex:1"><div class="input-label">Sector / Hoja 1:100k</div><input type="text" id="sec_id" class="in-field" placeholder="Ej. Loja / Zaruma"></div>
             </div>
                 
-            <div class="input-label" style="margin-bottom: 2px;">COORDENADAS UTM (WGS84)</div>
+            <div class="input-label" style="margin-bottom: 2px;">COORDENADAS UTM</div>
             <div style="display: grid; grid-template-columns: 1fr 1fr 1fr 38px; gap: 4px; margin-bottom: 4px;">
                 <div style="display: flex; flex-direction: column;">
                     <span class="input-label" style="font-size: 7px; color: #3498db;">ESTE (X)</span>
@@ -499,13 +544,13 @@
             <!-- BARRA DE PESTAÑAS -->
             <div class="card-tabs-bar">
                 <button type="button" class="card-tab-btn active" onclick="abrirTabB3('tab-litologia', this)">
-                    🏔️ 3. Litología / Unidad <span id="badge-count-lito" class="tab-badge">1</span>
+                    3. Litología<span id="badge-count-lito" class="tab-badge">1</span>
                 </button>
                 <button type="button" class="card-tab-btn" onclick="abrirTabB3('tab-estructuras', this)">
-                    🧭 4. Estructuras (IIGE) <span id="badge-count-est" class="tab-badge">0</span>
+                    4. Estructuras<span id="badge-count-est" class="tab-badge">0</span>
                 </button>
                 <button type="button" class="card-tab-btn" onclick="abrirTabB3('tab-geodinamica', this)">
-                    ⚠️ 5. Geodinámica y Notas
+                    5. Notas
                 </button>
                 <!-- Espacio libre para añadir futuras pestañas aquí -->
               
@@ -610,15 +655,26 @@
                         </div>
                     </div>
                 </div>
-                <button type="button" id="btn_agregar" onclick="agregarLitologia()" class="btn-add" style="background: #3498db; margin-top: 6px;">+ AGREGAR LITOLOGÍA</button>
+                <div class="add-item-actions">
+    <button type="button"
+            id="btn_agregar"
+            onclick="agregarLitologia()"
+            class="btn-add-item">
+        + AGREGAR LITOLOGÍA
+    </button>
+</div>
             </div>
 
             <!-- PESTAÑA 2: ESTRUCTURAS (Ventana independiente sin scroll excesivo) -->
             <div id="tab-estructuras" class="card-tab-pane">
                 <div id="estructuras_container"></div>
-                <button type="button" onclick="agregarEstructura()" class="btn-add" style="background: #1e293b; margin-top: 4px;">
-                    + AGREGAR DATO ESTRUCTURAL (S0, S1, JUNTA, FALLA, VETA)
-                </button>
+                <div class="add-item-actions">
+    <button type="button"
+            onclick="agregarEstructura()"
+            class="btn-add-item">
+        + AGREGAR DATO ESTRUCTURAL
+    </button>
+</div>
             </div>
 
             <!-- PESTAÑA 3: GEODINÁMICA, MUESTRAS Y OBSERVACIONES (txt) -->
