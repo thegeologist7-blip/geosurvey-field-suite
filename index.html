@@ -1,0 +1,1846 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>GEOSURVEY FIELD SUITE | Libreta Geológica Digital</title>
+
+    <meta name="description" content="Libreta digital para levantamiento, descripción y registro de información geológica de campo.">
+    <meta name="author" content="Byron Bravo">
+    <meta name="theme-color" content="#092C50">
+
+    <!-- Identidad e instalación de la aplicación -->
+    <link rel="manifest" href="./manifest.json">
+    <link rel="icon" type="image/png" href="./assets/favicon.png">
+    <link rel="apple-touch-icon" href="./assets/icon-512.png">
+
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="GEOSURVEY">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+    <style>
+        * { box-sizing: border-box; font-family: 'Segoe UI', Arial, sans-serif; }
+        body { background: #f4f7f9; margin: 0; padding: 10px; }
+        
+        /* GRILLA Y TARJETAS */
+        .grid-main { 
+            display: grid; 
+            grid-template-columns: 1fr 1fr; 
+            grid-template-areas: 
+                "b1 b2"
+                "b3 b3"; 
+            gap: 16px; 
+            width: 100%; 
+            max-width: 1050px; 
+            margin: 0 auto; 
+        }
+        .b1 { grid-area: b1; }
+        .b2 { grid-area: b2; }
+        .b3 { grid-area: b3; }
+
+        @media (max-width: 768px) {
+            .grid-main {
+                grid-template-columns: 1fr;
+                grid-template-areas: "b1" "b2" "b3";
+            }
+        }
+
+        /* BARRA DE PESTAÑAS INTERNAS EN BLOQUE 3 */
+        .card-tabs-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+            margin: -10px -12px 12px -12px;
+            padding: 6px 10px 0 10px;
+            background: #f1f5f9;
+            border-bottom: 3px solid #3498db;
+            border-radius: 8px 8px 0 0;
+        }
+
+        .card-tab-btn {
+            background: #e2e8f0;
+            color: #334155;
+            border: 1px solid #cbd5e1;
+            border-bottom: none;
+            padding: 7px 14px;
+            border-radius: 6px 6px 0 0;
+            font-size: 11px;
+            font-weight: 800;
+            text-transform: uppercase;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.15s ease;
+        }
+
+        .card-tab-btn:hover {
+            background: #f8fafc;
+            color: #052c52;
+        }
+
+        .card-tab-btn.active {
+            background: #3498db;
+            color: #ffffff;
+            border-color: #3498db;
+        }
+
+        .tab-badge {
+            background: rgba(0, 0, 0, 0.18);
+            color: inherit;
+            padding: 1px 6px;
+            border-radius: 10px;
+            font-size: 10px;
+        }
+
+        .card-tab-pane {
+            display: none;
+        }
+        .card-tab-pane.active {
+            display: block;
+        }
+
+        /* ACORDEÓN DE ESTRUCTURAS (3 COLUMNAS) */
+        #estructuras_container {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .est-row {
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .est-header-box {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            cursor: pointer;
+            padding: 6px 10px;
+            background: #f8fafc;
+            border-bottom: 1px solid #e2e8f0;
+            border-left: 5px solid #052c52;
+        }
+
+        .est-summary-badge {
+            font-size: 10px;
+            font-weight: 800;
+            padding: 2px 6px;
+            border-radius: 4px;
+            background: #e2e8f0;
+            color: #1e293b;
+            margin-left: 8px;
+        }
+
+        .est-body {
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .est-grid-main {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr;
+            gap: 8px;
+            align-items: end;
+        }
+
+        .est-grid-sub {
+            display: grid;
+            grid-template-columns: 1.3fr 2.2fr auto;
+            gap: 8px;
+            align-items: end;
+        }
+
+        @media (max-width: 640px) {
+            .est-grid-main { grid-template-columns: 1fr 1fr; }
+            .est-grid-main > div:first-child { grid-column: span 2; }
+            .est-grid-sub { grid-template-columns: 1fr; }
+        }
+
+        .rhr-badge {
+            font-size: 10px;
+            font-weight: 800;
+            color: #052c52;
+            background: #e0f2fe;
+            border: 1px solid #bae6fd;
+            border-radius: 4px;
+            height: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0 8px;
+            white-space: nowrap;
+        }
+      
+      /* BARRA DE PUNTOS GUARDADOS Y EXPORTACIÓN SIG */
+.saved-stations-bar {
+    background: #f1f5f9;
+    padding: 8px 10px;
+    border-radius: 6px;
+    border: 1px solid #cbd5e1;
+    margin-top: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.action-bar-footer {
+    display: grid;
+    grid-template-columns: 1.5fr 1fr 1fr 1fr;
+    gap: 8px;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 2px solid #e2e8f0;
+}
+
+@media (max-width: 640px) {
+    .action-bar-footer {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
+.btn-save {
+    background: #16a34a;
+    color: white;
+    border: none;
+    padding: 9px 10px;
+    border-radius: 6px;
+    font-weight: 800;
+    font-size: 11px;
+    cursor: pointer;
+    text-transform: uppercase;
+    box-shadow: 0 3px 0 #15803d;
+}
+
+.btn-new {
+    background: #64748b;
+    color: white;
+    border: none;
+    padding: 9px 10px;
+    border-radius: 6px;
+    font-weight: 800;
+    font-size: 11px;
+    cursor: pointer;
+    text-transform: uppercase;
+}
+
+.btn-export {
+    background: #0284c7;
+    color: white;
+    border: none;
+    padding: 9px 10px;
+    border-radius: 6px;
+    font-weight: 800;
+    font-size: 11px;
+    cursor: pointer;
+    text-transform: uppercase;
+}
+
+        .geo-card { background: #ffffff; padding: 10px 12px; border-radius: 8px; border: 1px solid #e1e8ed; display: flex; flex-direction: column; width: 100%; }
+        .geo-card h4 { margin: -10px -12px 10px -12px; padding: 5px 15px; background: #f1f5f9; border-bottom: 3px solid #3498db; color: #052c52; font-size: 11px; font-weight: 800; text-transform: uppercase; display: flex; align-items: center; height: 32px; }
+        
+        /* ELEMENTOS DE FORMULARIO */
+        .input-label { font-size: 8px; color: #1a5276; font-weight: 800; text-transform: uppercase; margin-bottom: 2px; display: block; }
+        .in-field { width: 100%; padding: 4px 6px; border: 1px solid #cbd5e1; border-radius: 4px; font-size: 12px; height: 30px; margin-bottom: 8px; background: #fff; }
+        select.in-field { cursor: pointer; font-weight: 600; color: #0f172a; }
+        select.in-field:disabled { background: #f1f5f9; color: #64748b; cursor: not-allowed; }
+
+        /* CAJA NARANJA DE VERSIÓN */
+        .v-box { background: #e67e22; color: white; font-size: 9px; font-weight: 800; padding: 5px 8px; border-radius: 3px; white-space: nowrap; line-height: 1; }
+        
+        /* BOTONES */
+        .btn-add { background: #052c52; color: white; border: none; padding: 10px; border-radius: 6px; font-weight: 800; font-size: 11px; cursor: pointer; text-transform: uppercase; width: 100%; margin-top: auto; }
+        
+        /* EFECTO GPS */
+        .gps-calculando { animation: pulse 1.5s infinite; border-color: #e67e22 !important; }
+        @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(230, 126, 34, 0.4); } 70% { box-shadow: 0 0 0 10px rgba(230, 126, 34, 0); } }
+      
+        #contenedor_especifico {
+            position: relative; 
+            background: #fffdf0 !important; 
+            padding: 10px; 
+            border-radius: 6px; 
+            border: 1.5px dashed #f1c40f !important; 
+            margin-bottom: 8px; 
+            height: 62px; 
+            transition: all 0.3s ease;
+        }
+
+        .estilo-trabajo {
+            border: 1.5px solid #cbd5e1 !important; 
+            background: #ffffff !important;
+        }
+
+        .sub-bloque { position: absolute; width: calc(100% - 20px); }
+      
+        /* HEADER DE LITOLOGÍA + ETIQUETA IIGE RGB */
+        .header-box {
+            display: flex; 
+            align-items: center; 
+            justify-content: space-between;
+            cursor: pointer; 
+            padding: 6px 8px; 
+            border-bottom: 1px solid #e2e8f0;
+            border-left: 6px solid #e67e22;
+            background: #f8fafc;
+            border-radius: 4px 4px 0 0;
+        }
+
+        .litologia-titulo {
+            color: #052c52; 
+            font-weight: 900; 
+            font-size: 11px;
+        }
+
+        .iige-badge {
+            font-size: 10px;
+            font-weight: 800;
+            padding: 2px 6px;
+            border-radius: 4px;
+            background: #e2e8f0;
+            color: #1e293b;
+            margin-left: 8px;
+        }
+
+        .btn-toggle {
+            background: none; 
+            border: none; 
+            cursor: pointer;
+            font-weight: bold; 
+            color: #3498db; 
+            font-size: 16px; 
+            width: 25px;
+        }
+
+        .btn-eliminar {
+            background: #e74c3c; 
+            color: white; 
+            border: none; 
+            border-radius: 4px; 
+            padding: 4px 10px; 
+            cursor: pointer; 
+            font-weight: bold; 
+            font-size: 10px;
+        }
+
+        /* BOTONES PROPORCIONADOS PARA MINERALES Y ALTERACIÓN */
+        .btn-action-plus {
+            background: #27ae60;
+            color: white;
+            padding: 2px 7px;
+            border-radius: 4px;
+            font-weight: 800;
+            font-size: 10px;
+            cursor: pointer;
+            border: none;
+            box-shadow: 0 2px 0 #1e8449;
+        }
+        .btn-action-plus:active { transform: translateY(1px); box-shadow: none; }
+
+        .btn-remove {
+            background: #e74c3c; 
+            color: white; 
+            border: none; 
+            border-radius: 3px; 
+            cursor: pointer; 
+            width: 24px; 
+            height: 24px;
+            font-size: 11px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .grid-4-cols { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 6px; }
+        @media (max-width: 640px) {
+            .grid-4-cols { grid-template-columns: 1fr 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+    <div style="background: #052c52; padding: 18px 20px; color: white; border-bottom: 4px solid #3498db; display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; border-radius: 8px; max-width: 1050px; margin-left: auto; margin-right: auto;">
+        <div style="display: flex; flex-direction: column;">
+            <h1 style="margin:0; font-size: 22px; font-weight: 800; letter-spacing: 1px; color: #ffffff;">
+                GEOSURVEY FIELD <span style="color: #3498db;"><i><b>SUITE</b></i></span>
+            </h1>
+            <p style="margin: 4px 0 0; font-size: 11px; opacity: 0.9; text-transform: uppercase; font-weight: 600;">LIBRETA DIGITAL DE MAPEO GEOLÓGICO • ESTÁNDAR IIGE v3.0 / ACT. 2026</p>
+            <div style="font-size: 8px; opacity: 0.8; margin-top: 2px; text-transform: uppercase;">© 2026 Byron Bravo • Todos los derechos reservados</div>
+        </div>
+        <div class="v-box">v1.4 IIGE-STRICT</div>
+    </div>
+
+    <div class="grid-main">
+        <!-- BLOQUE 1 -->
+        <div class="geo-card b1">
+            <h4>📋 1. IDENTIFICACIÓN Y DATOS GENERALES</h4>
+            <div style="display:flex; gap:8px;">
+                <div style="flex:1"><div class="input-label">Código Punto Control</div><input type="text" id="pt_id" class="in-field" placeholder="AFLO-001"></div>
+                <div style="flex:1"><div class="input-label">Nombre del Geólogo</div><input type="text" id="geo_id" class="in-field" placeholder="Ing. Byron Bravo"></div>
+            </div>
+            <div style="display:flex; gap:8px;">
+                <div style="flex:1"><div class="input-label">Nombre del Proyecto</div><input type="text" id="proj_id" class="in-field"></div>
+                <div style="flex:1"><div class="input-label">Sector / Hoja 1:100k</div><input type="text" id="sec_id" class="in-field" placeholder="Ej. Loja / Zaruma"></div>
+            </div>
+                
+            <div class="input-label" style="margin-bottom: 2px;">COORDENADAS UTM (WGS84)</div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr 1fr 38px; gap: 4px; margin-bottom: 4px;">
+                <div style="display: flex; flex-direction: column;">
+                    <span class="input-label" style="font-size: 7px; color: #3498db;">ESTE (X)</span>
+                    <input type="number" id="utm_x" class="in-field" placeholder="0.00">
+                </div>
+                <div style="display: flex; flex-direction: column;">
+                    <span class="input-label" style="font-size: 7px; color: #3498db;">NORTE (Y)</span>
+                    <input type="number" id="utm_y" class="in-field" placeholder="0.00">
+                </div>
+                <div style="display: flex; flex-direction: column;">
+                    <span class="input-label" style="font-size: 7px; color: #3498db;">ELEV. (Z)</span>
+                    <input type="number" id="utm_z" class="in-field" placeholder="0.0">
+                </div>
+                <div style="display: flex; flex-direction: column;">
+                    <span class="input-label" style="font-size: 7px; color: transparent;">GPS</span>
+                    <button type="button" id="btn-gps-base" onclick="obtenerGPS_UTM_Offline()" class="in-field" style="padding:0; cursor:pointer; font-weight:bold; color:#052c52;">⌖</button>
+                </div>
+            </div>
+
+            <div id="gps-status-container" style="position: relative; height: 12px; text-align: right;">
+                <div id="gps-status-txt" style="font-size: 9px; font-weight: 800; color: #1a5276;"></div>
+            </div>
+
+            <div style="display: flex; gap: 4px; margin-top:6px;">
+                <input type="file" id="foto_input" accept="image/*" capture="environment" style="display: none;" onchange="procesarFoto(this)">
+                <button type="button" onclick="document.getElementById('foto_input').click()" class="btn-add" style="background: #27ae60; box-shadow: 0 3px 0 #1e8449; height: 30px; margin-top: 0;">
+                    📷 FOTOGRAFIAR AFLORAMIENTO
+                </button>
+                <button type="button" onclick="document.getElementById('foto_input').click()" style="width: 45px; background: #2ecc71; color: white; border: none; border-radius: 6px; height: 30px; font-weight: 900; cursor: pointer; font-size: 16px; box-shadow: 0 3px 0 #27ae60;">
+                    +
+                </button>
+            </div>
+            <canvas id="canvas_foto" style="display: none;"></canvas>
+        </div>
+      
+        <!-- BLOQUE 2 -->
+        <div class="geo-card b2">
+            <h4>📐 2. GEOMETRÍA DEL AFLORAMIENTO</h4>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                <div><label class="input-label">Largo (m)</label><input type="number" id="geo_largo" class="in-field" placeholder="0.0 m"></div>
+                <div><label class="input-label">Altura (m)</label><input type="number" id="geo_alto" class="in-field" placeholder="0.0 m"></div>
+            </div>
+
+            <label class="input-label">TIPO DE EMPLAZAMIENTO</label>
+            <select id="emplazamiento" class="in-field" onchange="gestionarCampos()">
+                <option value="talud_natural">Talud natural</option>
+                <option value="talud">Corte de talud</option>
+                <option value="quebrada">Quebrada</option>
+                <option value="calicata">Calicata</option>
+            </select>
+
+            <div id="contenedor_especifico">
+                <div id="campos_talud" class="sub-bloque" style="display:grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                    <div><label class="input-label">AZIMUT / BUZ. TALUD (tbe/fdi)</label><input type="text" id="in_rumbo" class="in-field" placeholder="Ej. 120/65"></div>
+                    <div><label class="input-label">INCLINACIÓN (°)</label><input type="number" id="in_dip" class="in-field" placeholder="0 - 90"></div>
+                </div>
+                <div id="campos_calicata" class="sub-bloque" style="display:grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                    <div><label class="input-label">PROFUNDIDAD (m)</label><input type="number" id="in_prof" class="in-field"></div>
+                    <div><label class="input-label">ANCHO (m)</label><input type="number" id="in_ancho" class="in-field"></div>
+                </div>
+                <div id="campos_desactivados" class="sub-bloque" style="text-align: center; color: #94a3b8; font-size: 10px; font-weight: bold; line-height: 40px;">
+                    Orientación no requerida
+                </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                <div>
+                    <label class="input-label">DISPOSICIÓN</label>
+                    <select id="disposicion_select" class="in-field" onchange="detectarModo()">
+                        <option value="masivo">Masivo</option>
+                        <option value="estratificado">Estratificado</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="input-label">TIPO DE MATERIAL (IIGE)</label>
+                    <select id="tipo_material" class="in-field" onchange="sincronizarMaterialYModo()">
+                        <option value="macizo">Macizo Rocoso / Unidad (MC000)</option>
+                        <option value="deposito">Depósito Superficial (MC999)</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+       <!-- BLOQUE 3: ESTACIÓN DE TRABAJO CON PESTAÑAS MODULARES -->
+        <div class="geo-card b3">
+            <!-- BARRA DE PESTAÑAS -->
+            <div class="card-tabs-bar">
+                <button type="button" class="card-tab-btn active" onclick="abrirTabB3('tab-litologia', this)">
+                    🏔️ 3. Litología / Unidad <span id="badge-count-lito" class="tab-badge">1</span>
+                </button>
+                <button type="button" class="card-tab-btn" onclick="abrirTabB3('tab-estructuras', this)">
+                    🧭 4. Estructuras (IIGE) <span id="badge-count-est" class="tab-badge">0</span>
+                </button>
+                <button type="button" class="card-tab-btn" onclick="abrirTabB3('tab-geodinamica', this)">
+                    ⚠️ 5. Geodinámica y Notas
+                </button>
+                <!-- Espacio libre para añadir futuras pestañas aquí -->
+              
+              
+              
+            </div>
+
+            <!-- PESTAÑA 1: LITOLOGÍA (Tu contenido actual intacto) -->
+            <div id="tab-litologia" class="card-tab-pane active">
+                <div id="litologias_container">
+                    <div class="litologia-box" style="border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; margin-bottom: 10px;">
+                        <div class="header-box" onclick="toggleLitologia(this)">
+                            <div style="display:flex; align-items:center;">
+                                <span class="litologia-titulo">LITOLOGÍA 1</span>
+                                <span class="iige-badge">Sin Unidad IIGE</span>
+                            </div>
+                            <button type="button" class="btn-toggle">-</button>
+                        </div>
+                        
+                        <div class="box-content" style="padding: 10px;">
+                            <div class="grid-4-cols" style="margin-bottom: 6px;">
+                                <div>
+                                    <label class="input-label lbl-tipo-roca">TIPO ROCA / OBJETO (sto)</label>
+                                    <select class="in-field tipo-roca" onchange="actualizarCruce(this)">
+                                        <option value="">▾ Seleccione...</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="input-label lbl-subtipo">SUBTIPO / CLASE</label>
+                                    <select class="in-field subtipo-roca">
+                                        <option value="">▾ Seleccione...</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="input-label lbl-unidad">UNIDAD GEOLÓGICA (nug)</label>
+                                    <select class="in-field unidad-iige" onchange="aplicarUnidadIIGE(this)">
+                                        <option value="">▾ Seleccione Unidad...</option>
+                                    </select>
+                                    <input type="text" class="in-field unidad-custom" style="display:none; margin-top:-4px; border-color:#3498db;" placeholder="Escriba unidad local...">
+                                </div>
+                                <div>
+                                    <label class="input-label lbl-nombre">NOMBRE LITOLÓGICO (sto_mst)</label>
+                                    <select class="in-field nombre-roca" onchange="verificarLitologiaCustom(this)">
+                                        <option value="">▾ Seleccione Litología...</option>
+                                    </select>
+                                    <input type="text" class="in-field nombre-custom" style="display:none; margin-top:-4px; border-color:#3498db;" placeholder="Especifique litología...">
+                                </div>
+                            </div>
+
+                            <div class="grid-4-cols">
+                                <div style="grid-column: span 2; display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">
+                                    <div>
+                                        <label class="input-label">TEXTURA / FÁBRICA (ter)</label>
+                                        <select class="in-field textura-roca"><option value="">▾ Seleccione...</option></select>
+                                    </div>
+                                    <div>
+                                        <label class="input-label">TAMAÑO GRANO / ESTRUC. (rkf)</label>
+                                        <select class="in-field grano-roca"><option value="">▾ Seleccione...</option></select>
+                                    </div>
+                                    <div>
+                                        <label class="input-label">METEORIZACIÓN (ISRM)</label>
+                                        <select class="in-field met-roca">
+                                            <option value="I">I - Sana (Fresh)</option>
+                                            <option value="II">II - Ligeramente meteorizada</option>
+                                            <option value="III">III - Moderadamente meteorizada</option>
+                                            <option value="IV">IV - Fuertemente meteorizada</option>
+                                            <option value="V">V - Muy fuerte (Saprolito)</option>
+                                            <option value="VI">VI - Suelo (Descompuesto)</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="input-label">FORMA DEL CRISTAL</label>
+                                        <select class="in-field forma-roca">
+                                            <option value="Euhedral">Euhedral (Completo)</option>
+                                            <option value="Subhedral">Subhedral (Parcial)</option>
+                                            <option value="Anhedral">Anhedral (Irregular)</option>
+                                            <option value="N/A">No aplica (Clástica/Suelo)</option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <div style="background: #f8fafc; padding: 6px; border-radius: 4px; border: 1px solid #e2e8f0;">
+                                    <label class="input-label" style="display:flex; justify-content: space-between; align-items:center; margin-bottom:4px;">
+                                        <span>MIN. PRIMARIOS</span>
+                                        <button type="button" onclick="agregarFila(this, 'primarios')" class="btn-action-plus">+ MIN</button>
+                                    </label>
+                                    <div class="container-primarios"></div>
+                                </div>
+
+                                <div style="background: #fdf2f2; padding: 6px; border-radius: 4px; border: 1px solid #fecaca;">
+                                    <label class="input-label" style="display:flex; justify-content: space-between; align-items:center; color: #b91c1c; margin-bottom:4px;">
+                                        <span>ALTERACIÓN (asm)</span>
+                                        <button type="button" onclick="agregarFila(this, 'alteracion')" class="btn-action-plus" style="background:#c0392b; box-shadow:0 2px 0 #922b21;">+ ALT</button>
+                                    </label>
+                                    <div class="container-alteracion"></div>
+                                </div>
+                            </div>
+
+                            <div style="text-align: right; margin-top: 8px;">
+                                <button type="button" onclick="eliminarLitologia(this)" class="btn-eliminar">ELIMINAR LITOLOGÍA</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <button type="button" id="btn_agregar" onclick="agregarLitologia()" class="btn-add" style="background: #3498db; margin-top: 6px;">+ AGREGAR LITOLOGÍA</button>
+            </div>
+
+            <!-- PESTAÑA 2: ESTRUCTURAS (Ventana independiente sin scroll excesivo) -->
+            <div id="tab-estructuras" class="card-tab-pane">
+                <div id="estructuras_container"></div>
+                <button type="button" onclick="agregarEstructura()" class="btn-add" style="background: #1e293b; margin-top: 4px;">
+                    + AGREGAR DATO ESTRUCTURAL (S0, S1, JUNTA, FALLA, VETA)
+                </button>
+            </div>
+
+            <!-- PESTAÑA 3: GEODINÁMICA, MUESTRAS Y OBSERVACIONES (txt) -->
+            <div id="tab-geodinamica" class="card-tab-pane">
+                <div class="grid-4-cols" style="margin-bottom: 6px;">
+                    <div>
+                        <label class="input-label">MOVIMIENTO EN MASA (mm)</label>
+                        <select id="mm_tipo" class="in-field" onchange="gestionarGeodinamica()">
+                            <option value="998">998 - No aplicable (Estable)</option>
+                            <option value="MM2.1">MM2.1 - Caída de roca / detritos</option>
+                            <option value="MM2.2">MM2.2 - Volcamiento de bloque</option>
+                            <option value="MM2.4">MM2.4 - Deslizamiento traslacional</option>
+                            <option value="MM2.5">MM2.5 - Deslizamiento rotacional roca</option>
+                            <option value="MM2.6">MM2.6 - Deslizamiento rotacional suelo</option>
+                            <option value="MM2.12">MM2.12 - Flujo de detritos / Lahar</option>
+                            <option value="MM2.20">MM2.20 - Reptación</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="input-label">ESTADO ACTIVIDAD (amo)</label>
+                        <select id="mm_actividad" class="in-field" disabled>
+                            <option value="998">998 - No aplicable</option>
+                            <option value="1">1 - Activo</option>
+                            <option value="2">2 - Inactivo</option>
+                            <option value="3">3 - Reactivado</option>
+                            <option value="4">4 - Suspendido</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="input-label">CÓDIGO MUESTRA (sto_mst)</label>
+                        <input type="text" id="muestra_cod" class="in-field" placeholder="Ej. M-AFLO-001">
+                    </div>
+                    <div>
+                        <label class="input-label">INTERÉS ESPECIAL (IIGE)</label>
+                        <select id="sitio_especial" class="in-field">
+                            <option value="NINGUNO">Estación estándar</option>
+                            <option value="ZB999">Sitio de Datación (ZB999)</option>
+                            <option value="DA999">Sitio Fosilífero (DA999)</option>
+                            <option value="AA010">Mina / Labor Minera (AA010)</option>
+                            <option value="ENSAYO_GEO">Muestra Ensayo Geotécnico</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="input-label">OBSERVACIONES DE CAMPO (txt - Máx. 250 caracteres IIGE)</label>
+                    <input type="text" id="obs_txt" maxlength="250" class="in-field" placeholder="Relaciones estratigráficas, grado de fracturamiento, hidrogeología...">
+                                                     
+                </div>           
+              
+            </div>
+           </div>
+      
+      <!-- GESTOR DE PUNTOS GUARDADOS OFFLINE -->
+                <div class="saved-stations-bar">
+                    <div style="display:flex; align-items:center; gap:6px; flex:1; min-width:220px;">
+                        <span class="input-label" style="margin:0; white-space:nowrap;">📂 PUNTOS GUARDADOS:</span>
+                        <select id="selector_puntos_guardados" class="in-field" style="margin:0; height:28px; font-size:11px;" onchange="cargarEstacionGuardada(this.value)">
+                            <option value="">▾ Nuevo / Seleccionar punto...</option>
+                        </select>
+                    </div>
+                    <span id="contador_puntos" style="font-size:10px; font-weight:800; color:#052c52;">0 estación(es) en memoria</span>
+                </div>
+
+                <!-- BOTONERA DE GUARDADO Y EXPORTACIÓN SIG -->
+                <div class="action-bar-footer">
+                    <button type="button" onclick="guardarEstacionLocal()" class="btn-save">💾 GUARDAR ESTACIÓN</button>
+                    <button type="button" onclick="nuevaEstacion()" class="btn-new">📄 NUEVO PUNTO</button>
+                    <button type="button" onclick="exportarCSV_IIGE()" class="btn-export">📊 EXPORTAR CSV (IIGE)</button>
+                    <button type="button" onclick="exportarGeoJSON_IIGE()" class="btn-export" style="background:#0f766e;">🌍 EXPORTAR GEOJSON</button>
+                </div>
+      
+      
+            </div>
+    <script>
+// ==========================
+// BASE DE DATOS RELACIONAL IIGE v3.0 + ACTUALIZACIÓN 2026
+// ==========================
+const geoDB = {
+    igneo: {
+        label: "Ígnea / Intrusiva (MC998)",
+        subtipos: ["Intrusiva / Plutónica", "Extrusiva / Lávica", "Hipoabisal / Pórfido"],
+        litologias: ["Andesita", "Andesita basáltica", "Basalto", "Dacita", "Riolita", "Granito (14.3)", "Granodiorita (14.4)", "Tonalita (14.5)", "Cuarzomonzonita (14.33)", "Monzonita (14.8)", "Diorita (14.10)", "Cuarzodiorita (14.11)", "Gabro (14.13)", "Peridotita (14.19)"],
+        texturas: ["Fanerítica", "Afanítica", "Porfídica", "Microporfirítica", "Pegmatítica", "Vítrea", "Vesicular", "Amigdaloide"],
+        granos: ["Pegmatítico (>20 mm)", "Grueso (5-20 mm)", "Medio (1-5 mm)", "Fino (<1 mm)", "Afanítico / Vítreo"],
+        minerales: ["Cuarzo", "Feldespato K", "Plagioclasa", "Biotita", "Muscovita", "Hornblenda / Anfíbol", "Piroxeno", "Olivino", "Magnetita"]
+    },
+    volcanoclastico: {
+        label: "Volcanoclástica / Piroclástica",
+        subtipos: ["Flujo Piroclástico", "Caída Piroclástica", "Brecha / Aglomerado", "Lahar / Volcanosedimentaria"],
+        litologias: ["Toba de cristales", "Toba lítica", "Toba vítrea", "Toba dacítica", "Toba riolítica", "Toba andesítica", "Ignimbrita", "Brecha volcánica", "Aglomerado volcánico", "Lahar", "Hialoclastita", "Arenisca tobácea"],
+        texturas: ["Piroclástica / Fragmental", "Vitroclástica", "Cristaloclástica", "Eutaxítica (Soldada)", "Matriz-soportada", "Clasto-soportada"],
+        granos: ["Bloques / Bombas (>64 mm)", "Lapilli (2-64 mm)", "Ceniza gruesa (0.06-2 mm)", "Ceniza fina (<0.06 mm)"],
+        minerales: ["Cristales de Plagioclasa", "Cristales de Cuarzo", "Cristales de Biotita", "Anfíbol / Hornblenda", "Pómez / Fiammes", "Vidrio volcánico", "Líticos volcánicos"]
+    },
+    sedimentario: {
+        label: "Sedimentaria",
+        subtipos: ["Clástica / Detrítica", "Química / Carbonatada", "Orgánica / Silícea"],
+        litologias: ["Conglomerado", "Brecha sedimentaria", "Arenisca cuarzosa", "Arenisca calcárea", "Arcosa", "Grauvaca", "Limolita", "Lutita", "Arcillolita", "Caliza", "Marga", "Chert"],
+        texturas: ["Clástica", "Bioclástica", "Oolítica", "Cristalina", "Masiva (rkf)", "Estratificada (rkf)", "Laminada (rkf)"],
+        granos: ["Bloques (>256 mm)", "Cantos (64-256 mm)", "Grava / Guijarros (2-64 mm)", "Arena gruesa (0.5-2 mm)", "Arena media-fina (0.06-0.5 mm)", "Limo (0.004-0.06 mm)", "Arcilla (<0.004 mm)"],
+        minerales: ["Cuarzo detrítico", "Feldespatos", "Fragmentos líticos", "Micas detríticas", "Calcita / Carbonatos", "Minerales arcillosos", "Sílice / Chert", "Yeso / Evaporitas", "Materia orgánica / Carbón"]
+    },
+    metamorfico: {
+        label: "Metamórfica",
+        subtipos: ["Foliada (Regional / Dinámico)", "No foliada (Contacto / Alto Grado)"],
+        litologias: ["Filita", "Esquisto verde", "Esquisto sericítico", "Esquisto pelítico / micáceo", "Esquisto azul", "Gneis", "Paragneis", "Ortogneis", "Migmatita", "Anfibolita", "Cuarcita", "Mármol", "Eclogita", "Serpentinita (14.32)", "Metaandesita", "Metagrauvaca"],
+        texturas: ["Foliada (rkf)", "Esquistosa", "Gnéisica / Bandeada", "Pizarrosa", "Granoblástica", "Milonítica", "No foliada (rkf)"],
+        granos: ["Grueso (>5 mm)", "Medio (1-5 mm)", "Fino (0.1-1 mm)", "Muy fino (<0.1 mm)"],
+        minerales: ["Cuarzo recristalizado", "Muscovita / Sericita", "Biotita", "Clorita", "Granate", "Hornblenda / Actinolita", "Plagioclasa / Albita", "Feldespato K", "Epidota", "Andalucita / Sillimanita / Cianita", "Grafito", "Antigorita / Serpentina"]
+    },
+    deposito_sup: {
+        label: "Depósito Superficial (MC999)",
+        subtipos: ["Continental Transportado", "Residual / Gravitacional", "Zona Costera (Act. 2026)", "Antrópico"],
+        litologias: ["Grava y arena aluvial (QAl)", "Bloques y matriz coluvial (QCo)", "Depósito coluvio-aluvial (QCa)", "Depósito glaciar / Morrena (QGl)", "Sedimento lacustre (QLa)", "Depósito Costero Supramareal (13.18 - QSm)", "Depósito Costero Intermareal (13.19 - QIm)", "Depósito de caída no consolidado", "Relleno / Escombrera antrópica"],
+        texturas: ["No consolidado - Clasto soportado", "No consolidado - Matriz soportado", "Suelto / Friable", "Parcialmente consolidado"],
+        granos: ["Bloques y cantos (>64 mm)", "Gravas (2-64 mm)", "Arenas gruesas a finas (0.06-2 mm)", "Limos y arcillas (<0.06 mm)", "Heterométrico (Mal clasificado)"],
+        minerales: ["Clastos ígneos", "Clastos metamórficos", "Clastos sedimentarios", "Arena cuarzo-feldespática", "Limo / Arcilla", "Materia orgánica / Raíces"]
+    }
+};
+
+// Unidades Litoestratigráficas Oficiales IIGE 2026
+const unidadesIIGE2026 = [
+    { cod: "12.130", nombre: "Esquisto Agoyán", abrev: "D1A", rgb: "rgb(235, 213, 145)", tipo: "metamorfico", litologias: ["Gneis", "Esquisto pelítico / micáceo"] },
+    { cod: "12.132", nombre: "Formación Alao Paute", abrev: "J3K1Ap", rgb: "rgb(200, 232, 248)", tipo: "metamorfico", litologias: ["Esquisto verde", "Filita", "Cuarcita", "Mármol"] },
+    { cod: "12.133", nombre: "Anfibolita Arenillas", abrev: "T3A", rgb: "rgb(218, 191, 217)", tipo: "metamorfico", litologias: ["Anfibolita"] },
+    { cod: "12.19", nombre: "Formación Azogues", abrev: "MAz", rgb: "rgb(255, 243, 129)", tipo: "sedimentario", litologias: ["Arenisca cuarzosa", "Limolita", "Lutita", "Conglomerado"] },
+    { cod: "12.22", nombre: "Formación Belén", abrev: "MBe", rgb: "rgb(255, 243, 129)", tipo: "sedimentario", litologias: ["Lutita", "Limolita", "Arenisca cuarzosa"] },
+    { cod: "12.23", nombre: "Formación Biblián", abrev: "MB", rgb: "rgb(255, 241, 100)", tipo: "sedimentario", litologias: ["Arcillolita", "Arenisca cuarzosa", "Conglomerado"] },
+    { cod: "12.372", nombre: "Formación Burrohuaycu", abrev: "MBh", rgb: "rgb(255, 241, 100)", tipo: "sedimentario", litologias: ["Conglomerado", "Arenisca cuarzosa"] },
+    { cod: "12.26", nombre: "Formación Catamayo", abrev: "MCa", rgb: "rgb(255, 241, 100)", tipo: "sedimentario", litologias: ["Lutita", "Arenisca cuarzosa", "Caliza", "Conglomerado"] },
+    { cod: "12.29", nombre: "Formación Celica", abrev: "K1c", rgb: "rgb(217, 229, 175)", tipo: "volcanoclastico", litologias: ["Brecha volcánica", "Hialoclastita", "Toba lítica"] },
+    { cod: "12.32", nombre: "Formación Cerro Mandango", abrev: "MPLcm", rgb: "rgb(255, 243, 129)", tipo: "sedimentario", litologias: ["Conglomerado", "Arenisca cuarzosa"] },
+    { cod: "12.146", nombre: "Formación Chaguarpamba", abrev: "KCh", rgb: "rgb(217, 229, 175)", tipo: "volcanoclastico", litologias: ["Arenisca tobácea", "Aglomerado volcánico"] },
+    { cod: "12.147", nombre: "Formación Changaimina", abrev: "K2PCch", rgb: "rgb(249, 241, 166)", tipo: "igneo", litologias: ["Andesita", "Andesita basáltica"] },
+    { cod: "12.148", nombre: "Formación Chigüinda", abrev: "Cc", rgb: "rgb(111, 174, 176)", tipo: "metamorfico", litologias: ["Cuarcita", "Filita", "Esquisto pelítico / micáceo", "Metagrauvaca"] },
+    { cod: "12.163", nombre: "Formación El Tigre", abrev: "D1-2?T", rgb: "rgb(232, 184, 104)", tipo: "metamorfico", litologias: ["Metagrauvaca", "Cuarcita", "Filita"] },
+    { cod: "12.47", nombre: "Formación Gonzanamá", abrev: "MGz", rgb: "rgb(255, 240, 85)", tipo: "sedimentario", litologias: ["Arenisca calcárea", "Limolita", "Conglomerado"] },
+    { cod: "12.368", nombre: "Granodiorita El Prado", abrev: "T3P", rgb: "rgb(255, 0, 0)", tipo: "igneo", litologias: ["Granodiorita (14.4)"] },
+    { cod: "12.369", nombre: "Granodiorita Marcabelí", abrev: "T3M", rgb: "rgb(255, 0, 0)", tipo: "igneo", litologias: ["Granodiorita (14.4)", "Granito (14.3)"] },
+    { cod: "12.52", nombre: "Formación Jubones", abrev: "MJ", rgb: "rgb(255, 239, 67)", tipo: "volcanoclastico", litologias: ["Ignimbrita", "Toba de cristales", "Toba riolítica"] },
+    { cod: "12.180", nombre: "Gneis La Bocana", abrev: "T3B", rgb: "rgb(218, 191, 217)", tipo: "metamorfico", litologias: ["Paragneis", "Gneis", "Migmatita"] },
+    { cod: "12.181", nombre: "Eclogita La Chilca", abrev: "K1Ch", rgb: "rgb(184, 212, 141)", tipo: "metamorfico", litologias: ["Eclogita", "Esquisto azul", "Esquisto pelítico / micáceo"] },
+    { cod: "12.187", nombre: "Formación La Victoria", abrev: "D1-2?v", rgb: "rgb(232, 184, 104)", tipo: "metamorfico", litologias: ["Filita", "Esquisto sericítico", "Cuarcita"] },
+    { cod: "12.59", nombre: "Formación Loma Blanca", abrev: "EOLb", rgb: "rgb(251, 215, 183)", tipo: "volcanoclastico", litologias: ["Ignimbrita", "Toba de cristales", "Brecha volcánica"] },
+    { cod: "12.77", nombre: "Formación Portovelo", abrev: "OMPv", rgb: "rgb(253, 223, 177)", tipo: "igneo", litologias: ["Andesita", "Andesita basáltica"] },
+    { cod: "12.83", nombre: "Formación Quillollaco", abrev: "MPLQ", rgb: "rgb(255, 244, 142)", tipo: "sedimentario", litologias: ["Conglomerado", "Brecha sedimentaria", "Arenisca cuarzosa", "Limolita"] },
+    { cod: "12.85", nombre: "Formación Quinara", abrev: "MQu", rgb: "rgb(255, 241, 100)", tipo: "volcanoclastico", litologias: ["Toba riolítica", "Ignimbrita", "Brecha volcánica"] },
+    { cod: "12.217", nombre: "Migmatita Sabanilla", abrev: "T1s", rgb: "rgb(218, 191, 217)", tipo: "metamorfico", litologias: ["Migmatita", "Ortogneis", "Paragneis"] },
+    { cod: "12.91", nombre: "Formación San Cayetano", abrev: "MSc", rgb: "rgb(255, 242, 115)", tipo: "sedimentario", litologias: ["Lutita", "Arenisca cuarzosa", "Limolita", "Conglomerado"] },
+    { cod: "12.107", nombre: "Formación Tarqui", abrev: "MPLT", rgb: "rgb(255, 244, 142)", tipo: "volcanoclastico", litologias: ["Toba riolítica", "Ignimbrita", "Brecha volcánica"] },
+    { cod: "12.235", nombre: "Granito Tres Lagunas", abrev: "RTl", rgb: "rgb(255, 0, 0)", tipo: "igneo", litologias: ["Granito (14.3)"] },
+    { cod: "12.262", nombre: "Complejo Intrusivo Zamora", abrev: "Jz", rgb: "rgb(255, 127, 127)", tipo: "igneo", litologias: ["Granodiorita (14.4)", "Diorita (14.10)", "Cuarzomonzonita (14.33)", "Granito (14.3)", "Gabro (14.13)"] }
+];
+
+// Depósitos Superficiales Oficiales IIGE (Código MC999 - Atributo tds)
+const depositosIIGE2026 = [
+    { cod: "13.1", nombre: "Depósito Aluvial", abrev: "QAl", rgb: "rgb(255, 255, 204)", litologias: ["Grava y arena aluvial (QAl)"] },
+    { cod: "13.2", nombre: "Depósito Coluvial", abrev: "QCo", rgb: "rgb(255, 247, 188)", litologias: ["Bloques y matriz coluvial (QCo)"] },
+    { cod: "13.3", nombre: "Depósito Coluvio-Aluvial", abrev: "QCa", rgb: "rgb(254, 227, 145)", litologias: ["Depósito coluvio-aluvial (QCa)"] },
+    { cod: "13.6", nombre: "Depósito Glaciar / Morrena", abrev: "QGl", rgb: "rgb(230, 245, 255)", litologias: ["Depósito glaciar / Morrena (QGl)"] },
+    { cod: "13.10", nombre: "Depósito Lacustre", abrev: "QLa", rgb: "rgb(224, 243, 219)", litologias: ["Sedimento lacustre (QLa)"] },
+    { cod: "13.17", nombre: "Depósito de Zona Costera (Nuevo 2026)", abrev: "QCs", rgb: "rgb(249, 249, 127)", litologias: ["Depósito Costero Supramareal (13.18 - QSm)", "Depósito Costero Intermareal (13.19 - QIm)"] },
+    { cod: "13.18", nombre: "Depósito Costero Supramareal (Nuevo 2026)", abrev: "QSm", rgb: "rgb(249, 249, 127)", litologias: ["Depósito Costero Supramareal (13.18 - QSm)"] },
+    { cod: "13.19", nombre: "Depósito Costero Intermareal (Nuevo 2026)", abrev: "QIm", rgb: "rgb(249, 249, 127)", litologias: ["Depósito Costero Intermareal (13.19 - QIm)"] },
+    { cod: "13.20", nombre: "Depósito Antrópico / Escombrera", abrev: "QAn", rgb: "rgb(217, 217, 217)", litologias: ["Relleno / Escombrera antrópica"] }
+];
+
+// ==========================
+// HELPERS DE DESPLEGABLES
+// ==========================
+const fillSelect = (select, items = [], placeholder = "▾ Seleccione...") => {
+    if (!select) return;
+    select.innerHTML = `<option value="">${placeholder}</option>`;
+    items.forEach(v => {
+        if (typeof v === 'object') {
+            select.add(new Option(v.text, v.value));
+        } else {
+            select.add(new Option(v, v));
+        }
+    });
+};
+
+// ==========================
+// SINCRONIZACIÓN ESTRICTA EN CASCADA (CERO INCOMPATIBILIDADES)
+// ==========================
+function sincronizarMaterialYModo() {
+    const tipoMat = document.getElementById('tipo_material').value;
+    
+    document.querySelectorAll('.litologia-box').forEach(box => {
+        const tipoRocaSel = box.querySelector('.tipo-roca');
+        const lblTipo = box.querySelector('.lbl-tipo-roca');
+        const lblUnidad = box.querySelector('.lbl-unidad');
+        const lblNombre = box.querySelector('.lbl-nombre');
+
+        if (tipoMat === 'deposito') {
+            lblTipo.textContent = "OBJETO GEOLÓGICO (IIGE)";
+            fillSelect(tipoRocaSel, [{ value: 'deposito_sup', text: 'Depósito Superficial (MC999)' }], "▾ Depósito Superficial...");
+            tipoRocaSel.value = 'deposito_sup';
+            lblUnidad.textContent = "TIPO DEPÓSITO (tds - IIGE)";
+            lblNombre.textContent = "MATERIAL / FACIES (sto_mst)";
+            actualizarCruce(tipoRocaSel);
+        } else {
+            lblTipo.textContent = "TIPO ROCA / OBJETO (sto)";
+            const rocasKeys = ['igneo', 'volcanoclastico', 'sedimentario', 'metamorfico'];
+            const prevVal = rocasKeys.includes(tipoRocaSel.value) ? tipoRocaSel.value : '';
+            fillSelect(tipoRocaSel, rocasKeys.map(k => ({ value: k, text: geoDB[k].label })), "▾ Seleccione Tipo Roca...");
+            tipoRocaSel.value = prevVal;
+            lblUnidad.textContent = "UNIDAD GEOLÓGICA (nug)";
+            lblNombre.textContent = "NOMBRE LITOLÓGICO (sto_mst)";
+            actualizarCruce(tipoRocaSel);
+        }
+    });
+
+    detectarModo();
+}
+
+function actualizarCruce(el) {
+    const box = el.closest('.litologia-box');
+    if (!box) return;
+
+    const tipo = box.querySelector('.tipo-roca').value;
+    const subSel = box.querySelector('.subtipo-roca');
+    const texSel = box.querySelector('.textura-roca');
+    const granoSel = box.querySelector('.grano-roca');
+    const unidadSel = box.querySelector('.unidad-iige');
+    const nombreSel = box.querySelector('.nombre-roca');
+    const formaSel = box.querySelector('.forma-roca');
+    const metSel = box.querySelector('.met-roca');
+
+    // Resetear inputs custom y badge visual
+    box.querySelector('.unidad-custom').style.display = 'none';
+    box.querySelector('.nombre-custom').style.display = 'none';
+    resetBadgeIIGE(box);
+
+    if (geoDB[tipo]) {
+        // 1. Subtipo, Textura y Grano estrictos del tipo seleccionado
+        fillSelect(subSel, geoDB[tipo].subtipos);
+        fillSelect(texSel, geoDB[tipo].texturas);
+        fillSelect(granoSel, geoDB[tipo].granos);
+
+        // 2. Unidades / Depósitos estrictos del tipo seleccionado (sin mezclar otros tipos)
+        if (tipo === 'deposito_sup') {
+            const optsDep = depositosIIGE2026.map(d => ({ value: d.cod, text: `${d.nombre} (${d.abrev})` }));
+            optsDep.push({ value: 'CUSTOM', text: '➕ Otro depósito local...' });
+            fillSelect(unidadSel, optsDep, "▾ Seleccione Depósito...");
+            fillSelect(nombreSel, [...geoDB.deposito_sup.litologias, "➕ Otro material..."], "▾ Seleccione Material...");
+            formaSel.value = 'N/A';
+            metSel.value = 'VI';
+        } else {
+            const coincidentes = unidadesIIGE2026.filter(u => u.tipo === tipo);
+            const optsUni = coincidentes.map(u => ({ value: u.cod, text: `${u.nombre} (${u.abrev})` }));
+            optsUni.push({ value: 'CUSTOM', text: '➕ Otra unidad / Sin formalizar...' });
+            
+            fillSelect(unidadSel, optsUni, `▾ Unidades (${coincidentes.length})...`);
+            fillSelect(nombreSel, [...geoDB[tipo].litologias, "➕ Otra litología..."], "▾ Seleccione Litología...");
+            
+            if (tipo === 'sedimentario') {
+                formaSel.value = 'N/A';
+            } else if (formaSel.value === 'N/A') {
+                formaSel.value = 'Subhedral';
+            }
+        }
+
+        // 3. Actualizar selects de minerales primarios ya abiertos en esta litología
+        actualizarSelectsMineralesExistentes(box, tipo);
+    } else {
+        // Estado inicial sin Tipo de Roca seleccionado: muestra catálogo completo para selección inversa
+        fillSelect(subSel, []);
+        fillSelect(texSel, []);
+        fillSelect(granoSel, []);
+        const optsAll = unidadesIIGE2026.map(u => ({ value: u.cod, text: `${u.nombre} (${u.abrev})` }));
+        optsAll.push({ value: 'CUSTOM', text: '➕ Otra unidad / Sin formalizar...' });
+        fillSelect(unidadSel, optsAll, "▾ Todas las Unidades IIGE...");
+        fillSelect(nombreSel, ["➕ Otra litología..."], "▾ Elija Tipo Roca o Unidad...");
+    }
+}
+
+function resetBadgeIIGE(box) {
+    const header = box.querySelector('.header-box');
+    const badge = box.querySelector('.iige-badge');
+    header.style.borderLeftColor = "#e67e22";
+    badge.textContent = "Sin Unidad IIGE";
+    badge.style.background = "#e2e8f0";
+    badge.style.color = "#1e293b";
+}
+
+// ==========================
+// CORRESPONDENCIA UNIDAD -> LITOLOGÍA Y RGB OFICIAL IIGE
+// ==========================
+function aplicarUnidadIIGE(select) {
+    const box = select.closest('.litologia-box');
+    const cod = select.value;
+    const header = box.querySelector('.header-box');
+    const badge = box.querySelector('.iige-badge');
+    const tipoSel = box.querySelector('.tipo-roca');
+    const nombreSel = box.querySelector('.nombre-roca');
+    const customUnidad = box.querySelector('.unidad-custom');
+
+    if (cod === 'CUSTOM') {
+        customUnidad.style.display = 'block';
+        customUnidad.focus();
+        header.style.borderLeftColor = "#64748b";
+        badge.textContent = "Unidad Local";
+        badge.style.background = "#e2e8f0";
+        badge.style.color = "#1e293b";
+        return;
+    } else {
+        customUnidad.style.display = 'none';
+    }
+
+    const uniMatch = unidadesIIGE2026.find(u => u.cod === cod);
+    const depMatch = depositosIIGE2026.find(d => d.cod === cod);
+    const match = uniMatch || depMatch;
+
+    if (match) {
+        const targetTipo = uniMatch ? uniMatch.tipo : 'deposito_sup';
+
+        // Si el usuario eligió primero la Unidad antes que Tipo de Roca, sincronizar el Tipo automáticamente
+        if (tipoSel.value !== targetTipo) {
+            tipoSel.value = targetTipo;
+            fillSelect(box.querySelector('.subtipo-roca'), geoDB[targetTipo].subtipos);
+            fillSelect(box.querySelector('.textura-roca'), geoDB[targetTipo].texturas);
+            fillSelect(box.querySelector('.grano-roca'), geoDB[targetTipo].granos);
+            
+            // Filtrar el propio selector de unidades para mantener consistencia y conservar selección
+            if (targetTipo !== 'deposito_sup') {
+                const coincidentes = unidadesIIGE2026.filter(u => u.tipo === targetTipo);
+                const optsUni = coincidentes.map(u => ({ value: u.cod, text: `${u.nombre} (${u.abrev})` }));
+                optsUni.push({ value: 'CUSTOM', text: '➕ Otra unidad / Sin formalizar...' });
+                fillSelect(select, optsUni, `▾ Unidades (${coincidentes.length})...`);
+                select.value = cod;
+            }
+            actualizarSelectsMineralesExistentes(box, targetTipo);
+        }
+
+        // Acotar NOMBRE LITOLÓGICO estrictamente a las litologías oficiales de esa Unidad IIGE
+        const litoOpciones = [...match.litologias, "➕ Otra litología..."];
+        fillSelect(nombreSel, litoOpciones, "▾ Seleccione Litología...");
+        if (match.litologias.length > 0) {
+            nombreSel.value = match.litologias[0];
+        }
+
+        // Pintar cabecera con RGB oficial IIGE
+        header.style.borderLeftColor = match.rgb;
+        badge.textContent = `${match.abrev} | Cód. ${match.cod}`;
+        badge.style.background = match.rgb;
+        badge.style.color = (match.rgb === "rgb(255, 0, 0)") ? "#fff" : "#0f172a";
+    } else {
+        resetBadgeIIGE(box);
+        const tipoActual = tipoSel.value;
+        if (geoDB[tipoActual]) {
+            fillSelect(nombreSel, [...geoDB[tipoActual].litologias, "➕ Otra litología..."], "▾ Seleccione Litología...");
+        }
+    }
+}
+
+function verificarLitologiaCustom(select) {
+    const box = select.closest('.litologia-box');
+    const customNombre = box.querySelector('.nombre-custom');
+    if (select.value.includes('Otra')) {
+        customNombre.style.display = 'block';
+        customNombre.focus();
+    } else {
+        customNombre.style.display = 'none';
+    }
+}
+
+// ==========================
+// MINERALES PRIMARIOS Y ALTERACIÓN FILTRADOS POR TIPO DE ROCA
+// ==========================
+function obtenerOptionsMinerales(tipoRoca, categoria) {
+    if (categoria === 'alteracion') {
+        const listaAlteracion = ['Sericita', 'Clorita', 'Caolinita / Arcillas', 'Epidota', 'Sílice / Cuarzo', 'Pirita', 'Calcita', 'Alunita', 'Hematita / Limonita'];
+        return listaAlteracion.map(m => `<option value="${m}">${m}</option>`).join('');
+    }
+    const lista = geoDB[tipoRoca]?.minerales || geoDB.igneo.minerales;
+    return lista.map(m => `<option value="${m}">${m}</option>`).join('');
+}
+
+function actualizarSelectsMineralesExistentes(box, tipoRoca) {
+    const selectsMin = box.querySelectorAll('.container-primarios select');
+    const optsHtml = `<option value="">▾ Min...</option>` + obtenerOptionsMinerales(tipoRoca, 'primarios');
+    selectsMin.forEach(s => {
+        const valPrev = s.value;
+        s.innerHTML = optsHtml;
+        if ([...s.options].some(o => o.value === valPrev)) {
+            s.value = valPrev;
+        }
+    });
+}
+
+function agregarFila(btn, tipo) {
+    const box = btn.closest('.litologia-box');
+    const tipoRoca = box.querySelector('.tipo-roca').value;
+    const container = btn.closest('div').querySelector(`.container-${tipo}`);
+    
+    const div = document.createElement('div');
+    div.style.display = "flex";
+    div.style.gap = "3px";
+    div.style.marginTop = "4px";
+    div.style.alignItems = "center";
+
+    if (tipo === 'primarios') {
+        const options = obtenerOptionsMinerales(tipoRoca, 'primarios');
+        div.innerHTML = `
+            <select class="in-field" style="flex:2.2; height:24px; font-size:10px; margin-bottom:0; padding:1px 3px;">
+                <option value="">▾ Min...</option>
+                ${options}
+            </select>
+            <input type="text" class="in-field" style="flex:1; height:24px; font-size:10px; margin-bottom:0; padding:1px 4px;" placeholder="%">
+            <button type="button" onclick="this.parentElement.remove()" class="btn-remove">x</button>
+        `;
+    } else {
+        div.innerHTML = `
+            <select class="in-field asm-iige" style="flex:2.2; height:24px; font-size:10px; margin-bottom:0; padding:1px 3px;">
+                <option value="-1">▾ Asoc. / Min...</option>
+                <optgroup label="Asociación Mineral (IIGE asm)">
+                    <option value="17.1">17.1 - Indiferenciada</option>
+                    <option value="17.2">17.2 - Propilítica (Chl-Ep-Cal±Py)</option>
+                    <option value="17.3">17.3 - Argílica (Ill-Sme-Kln±Qz)</option>
+                    <option value="17.4">17.4 - Argílica Avanzada (Alu-Dck-Prl)</option>
+                    <option value="17.5">17.5 - Potásica (Ms-Bt-Kfs±Mag)</option>
+                    <option value="17.6">17.6 - Fílica (Qz-Ser-Py-Ill)</option>
+                    <option value="17.7">17.7 - Skarn (Wo-Grt-Px-Am-Mag)</option>
+                    <option value="17.8">17.8 - Greisen (Ms-Fsp-Qz-Toz±Tur)</option>
+                    <option value="17.9">17.9 - Silicificación (Qz-Sílice Opalina)</option>
+                </optgroup>
+                <optgroup label="Mineral Individual">
+                    <option value="Sericita">Sericita</option>
+                    <option value="Clorita">Clorita</option>
+                    <option value="Caolinita / Arcillas">Caolinita / Arcillas</option>
+                    <option value="Epidota">Epidota</option>
+                    <option value="Sílice / Cuarzo">Sílice / Cuarzo</option>
+                    <option value="Pirita">Pirita</option>
+                    <option value="Calcita">Calcita</option>
+                    <option value="Alunita">Alunita</option>
+                    <option value="Hematita / Limonita">Hematita / Limonita</option>
+                </optgroup>
+            </select>
+            <input type="text" class="in-field" style="flex:1; height:24px; font-size:10px; margin-bottom:0; padding:1px 4px;" placeholder="Int.">
+            <button type="button" onclick="this.parentElement.remove()" class="btn-remove">x</button>
+        `;
+    }
+
+    container.appendChild(div);
+}
+
+// ==========================
+// UI LITOLOGÍAS / ESTRATOS
+// ==========================
+function toggleLitologia(header) {
+    const box = header.closest('.litologia-box');
+    const content = box.querySelector('.box-content');
+    const btn = box.querySelector('.btn-toggle');
+    const oculto = content.style.display === 'none';
+
+    content.style.display = oculto ? 'block' : 'none';
+    btn.textContent = oculto ? '-' : '+';
+}
+
+function agregarLitologia() {
+    const container = document.getElementById('litologias_container');
+    
+    container.querySelectorAll('.litologia-box').forEach(box => {
+        box.querySelector('.box-content').style.display = 'none';
+        box.querySelector('.btn-toggle').textContent = '+';
+    });
+
+    const template = container.firstElementChild.cloneNode(true);
+    
+    template.querySelectorAll('input').forEach(i => {
+        i.value = '';
+        if (i.classList.contains('unidad-custom') || i.classList.contains('nombre-custom')) {
+            i.style.display = 'none';
+        }
+    });
+    template.querySelectorAll('select').forEach(s => s.selectedIndex = 0);
+
+    template.querySelector('.container-primarios').innerHTML = '';
+    template.querySelector('.container-alteracion').innerHTML = '';
+
+    resetBadgeIIGE(template);
+    template.querySelector('.box-content').style.display = 'block';
+    template.querySelector('.btn-toggle').textContent = '-';
+    
+    container.appendChild(template);
+    sincronizarMaterialYModo();
+    actualizarContadoresTabs();
+}
+
+function eliminarLitologia(btn) {
+    const box = btn.closest('.litologia-box');
+    const vecino = box.previousElementSibling || box.nextElementSibling;
+    box.remove();
+
+    if (vecino) {
+        vecino.querySelector('.box-content').style.display = 'block';
+        vecino.querySelector('.btn-toggle').textContent = '-';
+    }
+    detectarModo();
+    actualizarContadoresTabs();
+}
+
+function detectarModo() {
+    const disposicion = document.getElementById('disposicion_select').value;
+    const tipoMat = document.getElementById('tipo_material').value;
+    const btnAdd = document.getElementById('btn_agregar');
+    const esEstrato = (disposicion === 'estratificado' || tipoMat === 'deposito');
+    const prefijo = esEstrato ? "ESTRATO / CAPA" : "LITOLOGÍA";
+
+    btnAdd.textContent = `+ AGREGAR ${prefijo}`;
+
+    document.querySelectorAll('.litologia-box').forEach((b, i) => {
+        b.querySelector('.litologia-titulo').textContent = `${prefijo} ${i + 1}`;
+        const del = b.querySelector('.btn-eliminar');
+        if (del) {
+            del.textContent = `ELIMINAR ${prefijo}`;
+            del.style.display = i === 0 ? 'none' : 'inline-block';
+        }
+    });
+}
+
+// Habilita orientación tanto para Corte de talud como para Talud natural
+function gestionarCampos() {
+    const emp = document.getElementById('emplazamiento')?.value;
+    const cont = document.getElementById('contenedor_especifico');
+    const talud = document.getElementById('campos_talud');
+    const calicata = document.getElementById('campos_calicata');
+    const desactivados = document.getElementById('campos_desactivados');
+
+    if (!talud || !calicata) return;
+
+    talud.style.visibility = 'hidden';
+    calicata.style.visibility = 'hidden';
+    desactivados.style.visibility = 'hidden';
+
+    if (emp === 'talud' || emp === 'talud_natural') {
+        cont.classList.add('estilo-trabajo');
+        talud.style.visibility = 'visible';
+    } else if (emp === 'calicata') {
+        cont.classList.add('estilo-trabajo');
+        calicata.style.visibility = 'visible';
+    } else {
+        cont.classList.remove('estilo-trabajo');
+        desactivados.style.visibility = 'visible';
+    }
+}
+
+// ========================================================
+// CONTROL DE PESTAÑAS INTERNAS DEL BLOQUE 3
+// ========================================================
+function abrirTabB3(tabId, btn) {
+    document.querySelectorAll('.card-tab-pane').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.card-tab-btn').forEach(b => b.classList.remove('active'));
+
+    const pane = document.getElementById(tabId);
+    if (pane) pane.classList.add('active');
+    if (btn) btn.classList.add('active');
+}
+
+function actualizarContadoresTabs() {
+    const totalLito = document.querySelectorAll('#litologias_container .litologia-box').length;
+    const totalEst = document.querySelectorAll('#estructuras_container .est-row').length;
+
+    const badgeLito = document.getElementById('badge-count-lito');
+    const badgeEst = document.getElementById('badge-count-est');
+
+    if (badgeLito) badgeLito.textContent = totalLito;
+    if (badgeEst) badgeEst.textContent = totalEst;
+}
+
+// ========================================================
+// MÓDULO DE ESTRUCTURAS GEOLÓGICAS (IIGE v3.0 / ACT. 2026)
+// ========================================================
+const estDB = {
+    tipos: [
+        { val: "S0", text: "Estratificación (S0)" },
+        { val: "S1", text: "Foliación Principal (S1)" },
+        { val: "S2", text: "Foliación Secundaria / Clivaje (S2)" },
+        { val: "JNT_3.3", text: "Junta / Diaclasa (Cód. 3.3 - Act. 2026)" },
+        { val: "FLL_DB110", text: "Plano de Falla (DB110)" },
+        { val: "CIZ", text: "Zona de Cizalla" },
+        { val: "CNT_DB999", text: "Contacto Geológico (DB999)" },
+        { val: "VET", text: "Veta / Filón Mineralizado" },
+        { val: "DIQ", text: "Dique / Sill" },
+        { val: "PLG_DB998", text: "Plano Axial / Flanco Pliegue (DB998)" }
+    ],
+    fallas_tfll: [
+        "Falla Normal", "Falla Inversa", "Falla de Rumbo Dextral",
+        "Falla de Rumbo Sinestral", "Falla Cabalgamiento", "Falla Indeterminada"
+    ],
+    contactos_tcnt: [
+        "Contacto Concordante", "Discordancia Angular", "Inconformidad",
+        "Paraconformidad", "Contacto Fallado", "Contacto Intrusivo", "Contacto Gradacional"
+    ],
+    rellenos_isrm: [
+        "Limpia / Sin relleno", "Calcita / Carbonatos", "Cuarzo / Sílice",
+        "Arcilla / Salbanda (Gouge)", "Clorita / Epidota", "Óxidos de Fe / Mn", "Sulfuros (Py/Cpy)"
+    ]
+};
+
+function toggleEstructura(header) {
+    const row = header.closest('.est-row');
+    const body = row.querySelector('.est-body');
+    const btn = row.querySelector('.btn-toggle');
+    const oculto = body.style.display === 'none';
+
+    body.style.display = oculto ? 'flex' : 'none';
+    btn.textContent = oculto ? '-' : '+';
+}
+
+function actualizarResumenEstructura(row) {
+    const tipoSel = row.querySelector('.est-tipo');
+    const tipoTexto = tipoSel.value ? tipoSel.options[tipoSel.selectedIndex].text.split(' (')[0] : 'Sin definir';
+    const dd = row.querySelector('.est-dipdir').value;
+    const dip = row.querySelector('.est-dip').value;
+    const badge = row.querySelector('.est-summary-badge');
+
+    if (dd !== '' && dip !== '') {
+        const ddStr = String(dd).padStart(3, '0');
+        badge.textContent = `${tipoTexto} | ${ddStr}° / ${dip}°`;
+        badge.style.background = '#e0f2fe';
+        badge.style.color = '#052c52';
+    } else {
+        badge.textContent = tipoTexto;
+        badge.style.background = '#e2e8f0';
+        badge.style.color = '#1e293b';
+    }
+}
+
+function agregarEstructura() {
+    const container = document.getElementById('estructuras_container');
+
+    // Contraer todas las estructuras anteriores antes de agregar la nueva
+    container.querySelectorAll('.est-row').forEach(r => {
+        r.querySelector('.est-body').style.display = 'none';
+        r.querySelector('.btn-toggle').textContent = '+';
+    });
+
+    const idx = container.children.length + 1;
+    const tagIIGE = idx <= 3 ? `IIGE: tbe${idx}/fdi${idx}` : `Adicional #${idx}`;
+
+    const optsTipo = estDB.tipos.map(t => `<option value="${t.val}">${t.text}</option>`).join('');
+    const optsRelleno = estDB.rellenos_isrm.map(r => `<option value="${r}">${r}</option>`).join('');
+
+    const row = document.createElement('div');
+    row.className = 'est-row';
+    row.innerHTML = `
+        <!-- CABECERA PLEGABLE CON RESUMEN -->
+        <div class="est-header-box" onclick="toggleEstructura(this)">
+            <div style="display:flex; align-items:center; flex-wrap:wrap; gap:4px;">
+                <span style="color:#052c52; font-weight:900; font-size:11px;">
+                    ESTRUCTURA #<span class="est-num">${idx}</span>
+                </span>
+                <span class="est-idx" style="font-size:9px; font-weight:800; color:#e67e22;">(${tagIIGE})</span>
+                <span class="est-summary-badge">Sin definir</span>
+            </div>
+            <button type="button" class="btn-toggle">-</button>
+        </div>
+
+        <!-- CUERPO DESPLEGABLE -->
+        <div class="est-body">
+            <!-- FILA 1: 3 COLUMNAS (Tipo Estructura | Dip Dir | Dip) -->
+            <div class="est-grid-main">
+                <div>
+                    <label class="input-label">TIPO DE ESTRUCTURA (teg_p)</label>
+                    <select class="in-field est-tipo" style="margin-bottom:0;" onchange="actualizarDetalleEstructura(this)">
+                        <option value="">▾ Seleccione...</option>
+                        ${optsTipo}
+                    </select>
+                </div>
+                <div>
+                    <label class="input-label">DIP DIR. (tbe 0-359°)</label>
+                    <input type="number" min="0" max="359" class="in-field est-dipdir" style="margin-bottom:0;" placeholder="000" oninput="calcularRHR(this)">
+                </div>
+                <div>
+                    <label class="input-label">DIP (fdi 0-90°)</label>
+                    <input type="number" min="0" max="90" class="in-field est-dip" style="margin-bottom:0;" placeholder="00" oninput="calcularRHR(this)">
+                </div>
+            </div>
+
+            <!-- FILA 2: Relleno/Condición | Notas | RHR Calculado -->
+            <div class="est-grid-sub">
+                <div>
+                    <label class="input-label lbl-est-detalle">RELLENO / CONDICIÓN</label>
+                    <select class="in-field est-detalle" style="margin-bottom:0;">
+                        ${optsRelleno}
+                    </select>
+                </div>
+                <div>
+                    <label class="input-label">NOTAS / ESPACIAMIENTO / PERSISTENCIA (txt)</label>
+                    <input type="text" class="in-field est-nota" style="margin-bottom:0;" placeholder="Ej. Esp: 20cm, persistencia >3m, rugosa...">
+                </div>
+                <div>
+                    <label class="input-label">EQUIV. RHR</label>
+                    <span class="rhr-badge">---° / --°</span>
+                </div>
+            </div>
+
+            <!-- PIE: Botón Eliminar alineado a la derecha -->
+            <div style="text-align: right; margin-top: 2px;">
+                <button type="button" onclick="eliminarEstructura(this)" class="btn-eliminar">ELIMINAR ESTRUCTURA</button>
+            </div>
+        </div>
+    `;
+
+    container.appendChild(row);
+    renumerarEstructuras();
+    actualizarContadoresTabs();
+}
+
+function eliminarEstructura(btn) {
+    const row = btn.closest('.est-row');
+    const vecina = row.previousElementSibling || row.nextElementSibling;
+    row.remove();
+
+    if (vecina) {
+        vecina.querySelector('.est-body').style.display = 'flex';
+        vecina.querySelector('.btn-toggle').textContent = '-';
+    }
+
+    renumerarEstructuras();
+    actualizarContadoresTabs();
+}
+
+function renumerarEstructuras() {
+    document.querySelectorAll('#estructuras_container .est-row').forEach((row, i) => {
+        const idx = i + 1;
+        const numSpan = row.querySelector('.est-num');
+        if (numSpan) numSpan.textContent = idx;
+        row.querySelector('.est-idx').textContent = idx <= 3 ? `(IIGE: tbe${idx}/fdi${idx})` : `(Adicional #${idx})`;
+    });
+}
+
+function actualizarDetalleEstructura(select) {
+    const row = select.closest('.est-row');
+    const val = select.value;
+    const lbl = row.querySelector('.lbl-est-detalle');
+    const detSel = row.querySelector('.est-detalle');
+    const header = row.querySelector('.est-header-box');
+
+    if (val === 'FLL_DB110' || val === 'JNT_3.3') {
+        header.style.borderLeftColor = '#dc2626';
+    } else if (val === 'VET') {
+        header.style.borderLeftColor = '#d97706';
+    } else {
+        header.style.borderLeftColor = '#052c52';
+    }
+
+    if (val === 'FLL_DB110') {
+        lbl.textContent = "TIPO DE FALLA (tfll - IIGE)";
+        detSel.innerHTML = estDB.fallas_tfll.map(f => `<option value="${f}">${f}</option>`).join('');
+    } else if (val === 'CNT_DB999') {
+        lbl.textContent = "TIPO CONTACTO (tcnt - IIGE)";
+        detSel.innerHTML = estDB.contactos_tcnt.map(c => `<option value="${c}">${c}</option>`).join('');
+    } else {
+        lbl.textContent = "RELLENO / CONDICIÓN (ISRM)";
+        detSel.innerHTML = estDB.rellenos_isrm.map(r => `<option value="${r}">${r}</option>`).join('');
+    }
+
+    actualizarResumenEstructura(row);
+}
+
+function calcularRHR(input) {
+    const row = input.closest('.est-row');
+    const ddInput = row.querySelector('.est-dipdir');
+    const dipInput = row.querySelector('.est-dip');
+    const badge = row.querySelector('.rhr-badge');
+
+    let dd = parseInt(ddInput.value, 10);
+    let dip = parseInt(dipInput.value, 10);
+
+    if (!isNaN(dd)) {
+        if (dd < 0) { dd = 0; ddInput.value = 0; }
+        if (dd > 359) { dd = 359; ddInput.value = 359; }
+    }
+    if (!isNaN(dip)) {
+        if (dip < 0) { dip = 0; dipInput.value = 0; }
+        if (dip > 90) { dip = 90; dipInput.value = 90; }
+    }
+
+    if (!isNaN(dd) && !isNaN(dip)) {
+        const strikeRHR = (dd - 90 + 360) % 360;
+        const ddStr = String(dd).padStart(3, '0');
+        const stStr = String(strikeRHR).padStart(3, '0');
+        badge.textContent = `RHR: ${stStr}° / ${dip}° (DD: ${ddStr}°)`;
+    } else {
+        badge.textContent = `---° / --°`;
+    }
+
+    actualizarResumenEstructura(row);
+}
+      
+// ==========================
+// GPS UTM & CÁMARA
+// ==========================
+function obtenerGPS_UTM_Offline() {
+    const btn = document.getElementById('btn-gps-base');
+    const txt = document.getElementById('gps-status-txt');
+    btn.classList.add('gps-calculando');
+    txt.innerHTML = "⏳ Calibrando satélites (buscando < 5m)...";
+    const watchID = navigator.geolocation.watchPosition(pos => {
+        const acc = pos.coords.accuracy;
+        txt.innerHTML = `✅ Precisión actual: ±${acc.toFixed(1)}m`;
+        if (acc <= 5.5) finalizarCapturaGPS(pos, watchID);
+    }, null, { enableHighAccuracy: true, timeout: 20000 });
+    setTimeout(() => {
+        navigator.geolocation.getCurrentPosition(pos => finalizarCapturaGPS(pos, watchID), null, { enableHighAccuracy: true });
+    }, 15000);
+}
+
+function finalizarCapturaGPS(pos, watchID) {
+    const btn = document.getElementById('btn-gps-base');
+    const txt = document.getElementById('gps-status-txt');
+    navigator.geolocation.clearWatch(watchID);
+    
+    const lat = pos.coords.latitude;
+    const lon = pos.coords.longitude;
+    
+    const a = 6378137.0; const eccSq = 0.00669438; const k0 = 0.9996;
+    let zone = Math.floor((lon + 180) / 6) + 1;
+    let lonOR = ((zone - 1) * 6 - 180 + 3) * Math.PI / 180;
+    let latR = lat * Math.PI / 180; let lonR = lon * Math.PI / 180;
+    let N = a / Math.sqrt(1 - eccSq * Math.sin(latR)**2), T = Math.tan(latR)**2, C = eccSq * Math.cos(latR)**2 / (1 - eccSq), A = (lonR - lonOR) * Math.cos(latR);
+    let M = a * ((1 - eccSq/4 - 3*eccSq**2/64) * latR - (3*eccSq/8 + 3*eccSq**2/32) * Math.sin(2*latR) + (15*eccSq**2/256) * Math.sin(4*latR));
+    let x = k0 * N * (A + (1-T+C)*A**3/6 + (5-18*T+T**2+72*C)*A**5/120) + 500000.0;
+    let y = k0 * (M + N*Math.tan(latR)*(A**2/2 + (5-T+9*C+4*C**2)*A**4/24 + (61-58*T+T**2+600*C)*A**6/720));
+    if (lat < 0) y += 10000000.0;
+
+    document.getElementById('utm_x').value = x.toFixed(2);
+    document.getElementById('utm_y').value = y.toFixed(2);
+    document.getElementById('utm_z').value = (pos.coords.altitude || 0).toFixed(1);
+    
+    btn.classList.remove('gps-calculando');
+    txt.innerHTML = `✅ FIJADO (Zona ${zone}S): ±${pos.coords.accuracy.toFixed(1)}m`;
+    txt.style.color = "#27ae60";
+}
+
+function procesarFoto(input) {
+    if (input.files && input.files[0]) {
+        const reader = new FileReader();
+        const ptID = document.getElementById('pt_id').value || "PUNTO_SIN_ID";
+        reader.onload = function(e) {
+            const img = new Image();
+            img.onload = function() {
+                const canvas = document.getElementById('canvas_foto');
+                const ctx = canvas.getContext('2d');
+                canvas.width = img.width; canvas.height = img.height;
+                ctx.drawImage(img, 0, 0);
+                ctx.fillStyle = "rgba(0,0,0,0.65)";
+                ctx.fillRect(0, canvas.height - 100, canvas.width, 100);
+                ctx.font = "bold 44px Arial";
+                ctx.fillStyle = "white";
+                ctx.fillText(`ID: ${ptID} | ${new Date().toLocaleDateString()}`, 40, canvas.height - 32);
+                const link = document.createElement('a');
+                link.download = `GEOSURVEY_${ptID}_${new Date().getTime()}.jpg`;
+                link.href = canvas.toDataURL('image/jpeg', 0.85);
+                link.click();
+            };
+            img.src = e.target.result;
+        };
+        reader.readAsDataURL(input.files[0]);
+    }
+}
+      
+      
+      // ========================================================
+// PERSISTENCIA OFFLINE (localStorage) Y EXPORTACIÓN IIGE
+// ========================================================
+const STORAGE_KEY_ESTACIONES = "geosociety_estaciones_iige_2026";
+
+function gestionarGeodinamica() {
+    const mm = document.getElementById('mm_tipo');
+    const amo = document.getElementById('mm_actividad');
+    if (!mm || !amo) return;
+
+    if (mm.value === '998') {
+        amo.value = '998';
+        amo.disabled = true;
+    } else {
+        amo.disabled = false;
+        if (amo.value === '998') amo.value = '1';
+    }
+}
+
+function recopilarDatosFormulario() {
+    const ptId = document.getElementById('pt_id').value.trim();
+    if (!ptId) {
+        alert("Ingresa un Código de Punto de Control (ej. AFLO-001) antes de guardar.");
+        document.getElementById('pt_id').focus();
+        return null;
+    }
+
+    const litologias = [];
+    document.querySelectorAll('.litologia-box').forEach((box, idx) => {
+        const uniSel = box.querySelector('.unidad-iige');
+        const uniCod = uniSel.value;
+        const uniMatch = unidadesIIGE2026.find(u => u.cod === uniCod) || depositosIIGE2026.find(d => d.cod === uniCod);
+        const uniNombre = uniCod === 'CUSTOM' ? box.querySelector('.unidad-custom').value : (uniMatch ? uniMatch.nombre : '');
+        const uniAbrev = uniMatch ? uniMatch.abrev : 'LOCAL';
+        const uniRgb = uniMatch ? uniMatch.rgb : 'rgb(230, 126, 34)';
+
+        const nomSel = box.querySelector('.nombre-roca');
+        const litoNombre = nomSel.value.includes('Otra') ? box.querySelector('.nombre-custom').value : nomSel.value;
+
+        const minPrimarios = [];
+        box.querySelectorAll('.container-primarios > div').forEach(r => {
+            const m = r.querySelector('select').value;
+            const pct = r.querySelector('input').value;
+            if (m) minPrimarios.push(pct ? `${m} (${pct}%)` : m);
+        });
+
+        const alteraciones = [];
+        box.querySelectorAll('.container-alteracion > div').forEach(r => {
+            const a = r.querySelector('select').value;
+            const inten = r.querySelector('input').value;
+            if (a && a !== '-1') alteraciones.push(inten ? `${a} [${inten}]` : a);
+        });
+
+        litologias.push({
+            orden: idx + 1,
+            tipo_roca: box.querySelector('.tipo-roca').value,
+            subtipo: box.querySelector('.subtipo-roca').value,
+            cod_iige: uniCod,
+            nug: uniNombre,
+            nug_abrev: uniAbrev,
+            rgb: uniRgb,
+            sto_mst: litoNombre,
+            ter: box.querySelector('.textura-roca').value,
+            rkf: box.querySelector('.grano-roca').value,
+            meteorizacion_isrm: box.querySelector('.met-roca').value,
+            forma_cristal: box.querySelector('.forma-roca').value,
+            minerales_primarios: minPrimarios.join('; '),
+            alteracion_asm: alteraciones.join('; ')
+        });
+    });
+
+    const estructuras = [];
+    document.querySelectorAll('#estructuras_container .est-row').forEach((row, idx) => {
+        const tipo = row.querySelector('.est-tipo').value;
+        const tbe = row.querySelector('.est-dipdir').value;
+        const fdi = row.querySelector('.est-dip').value;
+        if (tipo || tbe !== '' || fdi !== '') {
+            estructuras.push({
+                familia: idx + 1,
+                teg_p: tipo,
+                tbe: tbe !== '' ? parseInt(tbe, 10) : null,
+                fdi: fdi !== '' ? parseInt(fdi, 10) : null,
+                detalle_tfll_tcnt: row.querySelector('.est-detalle').value,
+                nota_isrm: row.querySelector('.est-nota').value
+            });
+        }
+    });
+
+    return {
+        pt_id: ptId,
+        fecha: new Date().toISOString(),
+        geologo: document.getElementById('geo_id').value.trim(),
+        proyecto: document.getElementById('proj_id').value.trim(),
+        sector: document.getElementById('sec_id').value.trim(),
+        utm_x: parseFloat(document.getElementById('utm_x').value) || null,
+        utm_y: parseFloat(document.getElementById('utm_y').value) || null,
+        utm_z: parseFloat(document.getElementById('utm_z').value) || null,
+        geometria: {
+            largo_m: parseFloat(document.getElementById('geo_largo').value) || null,
+            alto_m: parseFloat(document.getElementById('geo_alto').value) || null,
+            emplazamiento: document.getElementById('emplazamiento').value,
+            orientacion_talud: document.getElementById('in_rumbo').value.trim(),
+            inclinacion_talud: parseFloat(document.getElementById('in_dip').value) || null,
+            prof_calicata: parseFloat(document.getElementById('in_prof').value) || null,
+            ancho_calicata: parseFloat(document.getElementById('in_ancho').value) || null,
+            disposicion: document.getElementById('disposicion_select').value,
+            tipo_material: document.getElementById('tipo_material').value
+        },
+        litologias,
+        estructuras,
+        geodinamica: {
+            mm: document.getElementById('mm_tipo').value,
+            amo: document.getElementById('mm_actividad').value
+        },
+        muestra_cod: document.getElementById('muestra_cod').value.trim(),
+        sitio_especial: document.getElementById('sitio_especial').value,
+        txt: document.getElementById('obs_txt').value.trim()
+    };
+}
+
+function obtenerEstacionesLocal() {
+    try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY_ESTACIONES)) || {};
+    } catch (e) {
+        return {};
+    }
+}
+
+function guardarEstacionLocal() {
+    const data = recopilarDatosFormulario();
+    if (!data) return;
+
+    const db = obtenerEstacionesLocal();
+    db[data.pt_id] = data;
+    localStorage.setItem(STORAGE_KEY_ESTACIONES, JSON.stringify(db));
+
+    actualizarListaPuntosGuardados(data.pt_id);
+    const btn = document.querySelector('.btn-save');
+    const origText = btn.textContent;
+    btn.textContent = `✅ ${data.pt_id} GUARDADO`;
+    setTimeout(() => { btn.textContent = origText; }, 1800);
+}
+
+function actualizarListaPuntosGuardados(selectedId = "") {
+    const db = obtenerEstacionesLocal();
+    const keys = Object.keys(db);
+    const sel = document.getElementById('selector_puntos_guardados');
+    const counter = document.getElementById('contador_puntos');
+    if (!sel) return;
+
+    sel.innerHTML = '<option value="">▾ Nuevo / Seleccionar punto...</option>';
+    keys.forEach(k => {
+        const est = db[k];
+        const uni = est.litologias?.[0]?.nug_abrev || '';
+        const lito = est.litologias?.[0]?.sto_mst || '';
+        sel.add(new Option(`${k} — ${uni} ${lito}`.trim(), k));
+    });
+
+    if (selectedId && db[selectedId]) sel.value = selectedId;
+    if (counter) counter.textContent = `${keys.length} estación(es) en memoria`;
+}
+
+function cargarEstacionGuardada(ptId) {
+    if (!ptId) return;
+    const db = obtenerEstacionesLocal();
+    const est = db[ptId];
+    if (!est) return;
+
+    document.getElementById('pt_id').value = est.pt_id || '';
+    document.getElementById('geo_id').value = est.geologo || '';
+    document.getElementById('proj_id').value = est.proyecto || '';
+    document.getElementById('sec_id').value = est.sector || '';
+    document.getElementById('utm_x').value = est.utm_x ?? '';
+    document.getElementById('utm_y').value = est.utm_y ?? '';
+    document.getElementById('utm_z').value = est.utm_z ?? '';
+
+    document.getElementById('geo_largo').value = est.geometria?.largo_m ?? '';
+    document.getElementById('geo_alto').value = est.geometria?.alto_m ?? '';
+    document.getElementById('emplazamiento').value = est.geometria?.emplazamiento || 'talud_natural';
+    document.getElementById('in_rumbo').value = est.geometria?.orientacion_talud || '';
+    document.getElementById('in_dip').value = est.geometria?.inclinacion_talud ?? '';
+    document.getElementById('in_prof').value = est.geometria?.prof_calicata ?? '';
+    document.getElementById('in_ancho').value = est.geometria?.ancho_calicata ?? '';
+    document.getElementById('disposicion_select').value = est.geometria?.disposicion || 'masivo';
+    document.getElementById('tipo_material').value = est.geometria?.tipo_material || 'macizo';
+    gestionarCampos();
+    sincronizarMaterialYModo();
+
+    if (est.litologias && est.litologias.length > 0) {
+        const l0 = est.litologias[0];
+        const box0 = document.querySelector('.litologia-box');
+        if (l0.tipo_roca) {
+            box0.querySelector('.tipo-roca').value = l0.tipo_roca;
+            actualizarCruce(box0.querySelector('.tipo-roca'));
+        }
+        if (l0.subtipo) box0.querySelector('.subtipo-roca').value = l0.subtipo;
+        if (l0.cod_iige) {
+            box0.querySelector('.unidad-iige').value = l0.cod_iige;
+            aplicarUnidadIIGE(box0.querySelector('.unidad-iige'));
+        }
+        if (l0.sto_mst) box0.querySelector('.nombre-roca').value = l0.sto_mst;
+        if (l0.ter) box0.querySelector('.textura-roca').value = l0.ter;
+        if (l0.rkf) box0.querySelector('.grano-roca').value = l0.rkf;
+        if (l0.meteorizacion_isrm) box0.querySelector('.met-roca').value = l0.meteorizacion_isrm;
+        if (l0.forma_cristal) box0.querySelector('.forma-roca').value = l0.forma_cristal;
+    }
+
+    const estCont = document.getElementById('estructuras_container');
+    estCont.innerHTML = '';
+    (est.estructuras || []).forEach(s => {
+        agregarEstructura();
+        const row = estCont.lastElementChild;
+        row.querySelector('.est-tipo').value = s.teg_p || '';
+        actualizarDetalleEstructura(row.querySelector('.est-tipo'));
+        row.querySelector('.est-dipdir').value = s.tbe ?? '';
+        row.querySelector('.est-dip').value = s.fdi ?? '';
+        row.querySelector('.est-detalle').value = s.detalle_tfll_tcnt || '';
+        row.querySelector('.est-nota').value = s.nota_isrm || '';
+        calcularRHR(row.querySelector('.est-dipdir'));
+    });
+
+    document.getElementById('mm_tipo').value = est.geodinamica?.mm || '998';
+    gestionarGeodinamica();
+    document.getElementById('mm_actividad').value = est.geodinamica?.amo || '998';
+    document.getElementById('muestra_cod').value = est.muestra_cod || '';
+    document.getElementById('sitio_especial').value = est.sitio_especial || 'NINGUNO';
+    document.getElementById('obs_txt').value = est.txt || '';
+    actualizarContadoresTabs();
+}
+
+function nuevaEstacion() {
+    const actual = document.getElementById('pt_id').value.trim();
+    const matchNum = actual.match(/^(.*?)(\d+)$/);
+    const siguienteId = matchNum
+        ? `${matchNum[1]}${String(parseInt(matchNum[2], 10) + 1).padStart(matchNum[2].length, '0')}`
+        : '';
+
+    document.getElementById('pt_id').value = siguienteId;
+    document.getElementById('utm_x').value = '';
+    document.getElementById('utm_y').value = '';
+    document.getElementById('utm_z').value = '';
+    document.getElementById('geo_largo').value = '';
+    document.getElementById('geo_alto').value = '';
+    document.getElementById('in_rumbo').value = '';
+    document.getElementById('in_dip').value = '';
+    document.getElementById('estructuras_container').innerHTML = '';
+    document.getElementById('mm_tipo').value = '998';
+    gestionarGeodinamica();
+    document.getElementById('muestra_cod').value = '';
+    document.getElementById('sitio_especial').value = 'NINGUNO';
+    document.getElementById('obs_txt').value = '';
+    document.getElementById('selector_puntos_guardados').value = '';
+    actualizarContadoresTabs();
+}
+
+function utmToLatLon(x, y, zone = 17, southHemi = true) {
+    const a = 6378137.0, e = 0.081819191, e1sq = 0.006739497, k0 = 0.9996;
+    const xAdj = x - 500000.0;
+    const yAdj = southHemi ? y - 10000000.0 : y;
+    const M = yAdj / k0;
+    const mu = M / (a * (1 - e*e/4 - 3*Math.pow(e,4)/64 - 5*Math.pow(e,6)/256));
+    const e1 = (1 - Math.sqrt(1 - e*e)) / (1 + Math.sqrt(1 - e*e));
+    const J1 = (3*e1/2 - 27*Math.pow(e1,3)/32);
+    const J2 = (21*e1*e1/16 - 55*Math.pow(e1,4)/32);
+    const J3 = (151*Math.pow(e1,3)/96);
+    const J4 = (1097*Math.pow(e1,4)/512);
+    const fp = mu + J1*Math.sin(2*mu) + J2*Math.sin(4*mu) + J3*Math.sin(6*mu) + J4*Math.sin(8*mu);
+    const C1 = e1sq * Math.pow(Math.cos(fp), 2);
+    const T1 = Math.pow(Math.tan(fp), 2);
+    const R1 = a * (1 - e*e) / Math.pow(1 - e*e*Math.pow(Math.sin(fp), 2), 1.5);
+    const N1 = a / Math.sqrt(1 - e*e*Math.pow(Math.sin(fp), 2));
+    const D = xAdj / (N1 * k0);
+    const Q1 = N1 * Math.tan(fp) / R1;
+    const Q2 = (D*D/2);
+    const Q3 = (5 + 3*T1 + 10*C1 - 4*C1*C1 - 9*e1sq) * Math.pow(D,4) / 24;
+    const Q4 = (61 + 90*T1 + 298*C1 + 45*T1*T1 - 3*C1*C1 - 252*e1sq) * Math.pow(D,6) / 720;
+    const lat = (fp - Q1*(Q2 - Q3 + Q4)) * 180 / Math.PI;
+    const Q5 = D;
+    const Q6 = (1 + 2*T1 + C1) * Math.pow(D,3) / 6;
+    const Q7 = (5 - 2*C1 + 28*T1 - 3*C1*C1 + 8*e1sq + 24*T1*T1) * Math.pow(D,5) / 120;
+    const lonOrigin = (zone - 1)*6 - 180 + 3;
+    const lon = lonOrigin + ((Q5 - Q6 + Q7) / Math.cos(fp)) * 180 / Math.PI;
+    return [lon, lat];
+}
+
+function exportarCSV_IIGE() {
+    const db = obtenerEstacionesLocal();
+    const lista = Object.values(db);
+    if (lista.length === 0) { alert("No hay estaciones guardadas para exportar."); return; }
+
+    const headers = [
+        "pt_id", "utm_x", "utm_y", "utm_z", "geologo", "proyecto", "sector",
+        "cod_iige", "nug", "nug_abrev", "sto_mst", "ter", "rkf", "isrm_met",
+        "min_primarios", "asm",
+        "teg_p1", "tbe1", "fdi1", "teg_p2", "tbe2", "fdi2", "teg_p3", "tbe3", "fdi3",
+        "mm", "amo", "muestra_cod", "sitio_especial", "txt"
+    ];
+
+    const filas = lista.map(e => {
+        const l0 = e.litologias?.[0] || {};
+        const s1 = e.estructuras?.[0] || {};
+        const s2 = e.estructuras?.[1] || {};
+        const s3 = e.estructuras?.[2] || {};
+        return [
+            e.pt_id, e.utm_x ?? '', e.utm_y ?? '', e.utm_z ?? '', e.geologo, e.proyecto, e.sector,
+            l0.cod_iige || '', l0.nug || '', l0.nug_abrev || '', l0.sto_mst || '', l0.ter || '', l0.rkf || '', l0.meteorizacion_isrm || '',
+            l0.minerales_primarios || '', l0.alteracion_asm || '',
+            s1.teg_p || '', s1.tbe ?? '', s1.fdi ?? '',
+            s2.teg_p || '', s2.tbe ?? '', s2.fdi ?? '',
+            s3.teg_p || '', s3.tbe ?? '', s3.fdi ?? '',
+            e.geodinamica?.mm || '998', e.geodinamica?.amo || '998',
+            e.muestra_cod || '', e.sitio_especial || '', e.txt || ''
+        ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(",");
+    });
+
+    const csvContent = "\uFEFF" + [headers.join(","), ...filas].join("\n");
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = `GEOSURVEY_IIGE_2026_${new Date().toISOString().slice(0,10)}.csv`;
+    link.click();
+}
+
+function exportarGeoJSON_IIGE() {
+    const db = obtenerEstacionesLocal();
+    const lista = Object.values(db).filter(e => e.utm_x && e.utm_y);
+    if (lista.length === 0) { alert("No hay estaciones guardadas con coordenadas UTM válidas."); return; }
+
+    const features = lista.map(e => {
+        const l0 = e.litologias?.[0] || {};
+        const s1 = e.estructuras?.[0] || {};
+        const coords = utmToLatLon(e.utm_x, e.utm_y, 17, true);
+        return {
+            type: "Feature",
+            geometry: { type: "Point", coordinates: [coords[0], coords[1], e.utm_z || 0] },
+            properties: {
+                pt_id: e.pt_id,
+                utm_x: e.utm_x,
+                utm_y: e.utm_y,
+                utm_z: e.utm_z,
+                nug: l0.nug || '',
+                nug_abrev: l0.nug_abrev || '',
+                rgb_iige: l0.rgb || 'rgb(230,126,34)',
+                sto_mst: l0.sto_mst || '',
+                asm: l0.alteracion_asm || '',
+                teg_p1: s1.teg_p || '',
+                tbe1: s1.tbe ?? null,
+                fdi1: s1.fdi ?? null,
+                mm: e.geodinamica?.mm || '998',
+                amo: e.geodinamica?.amo || '998',
+                txt: e.txt || ''
+            }
+        };
+    });
+
+    const geojson = { type: "FeatureCollection", features };
+    const blob = new Blob([JSON.stringify(geojson, null, 2)], { type: "application/geo+json" });
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = `GEOSURVEY_IIGE_2026_${new Date().toISOString().slice(0,10)}.geojson`;
+    link.click();
+}
+
+// ==========================
+// INICIALIZACIÓN
+// ==========================
+document.addEventListener('DOMContentLoaded', () => {
+    sincronizarMaterialYModo();
+    gestionarCampos();
+    actualizarContadoresTabs();
+});
+    </script>
+</body>
+</html>
